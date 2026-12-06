@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, Numeric, Text, func, true
+from sqlalchemy import Date, DateTime, Numeric, Text, func, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.Config.supabase import Base
@@ -15,6 +15,10 @@ class LoteEmpaque(Base):
     IdUsuario: Mapped[int | None]
     FechaRecepcion: Mapped[date] = mapped_column(Date)
     CantidadToneladasPedida: Mapped[Decimal | None] = mapped_column(Numeric)
+    IdEstadoLote: Mapped[int] = mapped_column(server_default=text("2"))
+    IdUsuarioRevision: Mapped[int | None]
+    FechaRevision: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    MotivoRevision: Mapped[str | None] = mapped_column(Text)
 
 
 class TipoEmpaque(Base):

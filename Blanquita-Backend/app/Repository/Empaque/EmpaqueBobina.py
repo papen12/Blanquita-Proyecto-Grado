@@ -9,6 +9,7 @@ from app.Constants.Cantidades import MINUTOS_REINGRESO_EMPAQUE_BOBINA
 from app.Constants.Estados import (
     ESTADO_MATERIA_PRIMA_AGOTADO,
     ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+    ESTADO_MATERIA_PRIMA_RECHAZADO,
     MOVIMIENTO_MATERIA_PRIMA_INGRESO,
     MOVIMIENTO_MATERIA_PRIMA_TRASLADO,
 )
@@ -107,7 +108,10 @@ class EmpaqueBobinaRepository:
 
     def CodigosRegistrados(self, codigos: list[str]) -> list[str]:
         filas = self.caller.Consultar(
-            select(Empaque.CodigoEmpaque).where(func.upper(Empaque.CodigoEmpaque).in_(codigos))
+            select(Empaque.CodigoEmpaque).where(
+                func.upper(Empaque.CodigoEmpaque).in_(codigos),
+                Empaque.IdEstadoMateriaPrima != ESTADO_MATERIA_PRIMA_RECHAZADO,
+            )
         )
         return [fila["CodigoEmpaque"] for fila in filas]
 

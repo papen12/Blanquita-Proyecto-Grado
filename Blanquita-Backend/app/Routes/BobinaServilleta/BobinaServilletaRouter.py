@@ -32,7 +32,7 @@ def bobina_servilleta_service(db: Session = Depends(get_db))->BobinaServilletaSe
 def CargarLoteBobinaServilleta(
     data: IngresoBobinaServilletaRequest,
     tareas: BackgroundTasks,
-    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION, ROL_OPERADOR])),
+    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION])),
     service: BobinaServilletaService = Depends(bobina_servilleta_service)
 ):
     resultado = service.InsertarBobinasServilleta(data, usuario_actual["IdUsuario"])

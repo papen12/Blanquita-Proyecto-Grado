@@ -11,6 +11,7 @@ from app.Constants.Cantidades import (
 from app.Constants.Estados import (
     ESTADO_MATERIA_PRIMA_ABIERTA,
     ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+    ESTADO_MATERIA_PRIMA_RECHAZADO,
     MOVIMIENTO_MATERIA_PRIMA_CORRECCION,
     MOVIMIENTO_MATERIA_PRIMA_DEVOLUCION,
     MOVIMIENTO_MATERIA_PRIMA_REINGRESO,
@@ -173,6 +174,12 @@ class InventarioRodelaService:
         )
 
         rodela = self._ObtenerRodela(data.IdRodela)
+        if rodela.IdEstadoMateriaPrima == ESTADO_MATERIA_PRIMA_RECHAZADO:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"La rodela {rodela.CodigoRodela} pertenece a un lote rechazado y no se puede editar",
+            )
         codigo_anterior = rodela.CodigoRodela
 
         if codigo_anterior == codigo:

@@ -47,6 +47,7 @@ import {
   DialogoConfirmarLote,
 } from "@/components/IngresoLote/comunes";
 import { LotesEmpaque } from "@/components/Reportes/Empaque/Lotes";
+import RevisionLotes from "@/components/IngresoLote/RevisionLotes";
 
 const ERROR_INPUT = "border-red-300 focus-visible:ring-red-300";
 
@@ -251,9 +252,17 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-6">
-        <PestanasIngreso lotes={<LotesEmpaque claseFija="bobina" />}>
+        <PestanasIngreso
+          lotes={
+            <>
+              <RevisionLotes clase="empaque-bobina" nombres={["empaque", "empaques"]} />
+              <LotesEmpaque claseFija="bobina" />
+            </>
+          }
+        >
           {envio.resultado && (
             <ResultadoLote
+              pendiente
               descripcion={
                 <>
                   {totalEmpaques(envio.resultado)} empaques · Recepción{" "}
@@ -538,6 +547,7 @@ export default function EmpaqueBobinaIngreso({ usuario }) {
       </main>
 
       <DialogoConfirmarLote
+        pendiente
         abierto={envio.confirmando}
         enviando={envio.enviando}
         cantidad={filasPlanas.length}

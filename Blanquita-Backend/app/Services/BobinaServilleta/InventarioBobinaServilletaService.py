@@ -7,6 +7,7 @@ from app.Constants.Cantidades import LONGITUD_MAXIMA_DESCRIPCION, LONGITUD_MINIM
 from app.Constants.Estados import (
     ESTADO_MATERIA_PRIMA_EN_ALMACEN,
     ESTADO_MATERIA_PRIMA_FUERA_INVENTARIO,
+    ESTADO_MATERIA_PRIMA_RECHAZADO,
     MOVIMIENTO_MATERIA_PRIMA_CORRECCION,
     MOVIMIENTO_MATERIA_PRIMA_REINGRESO,
 )
@@ -177,6 +178,12 @@ class InventarioBobinaServilletaService:
             self._Revertir(
                 status.HTTP_404_NOT_FOUND,
                 f"No existe la bobina servilleta con id {data.IdBobinaServilleta}",
+            )
+
+        if bobina.IdEstadoMateriaPrima == ESTADO_MATERIA_PRIMA_RECHAZADO:
+            self._Revertir(
+                status.HTTP_409_CONFLICT,
+                "La bobina servilleta pertenece a un lote rechazado y no se puede editar",
             )
 
         unidades = self.repository.ObtenerUnidadesBloqueadas(bobina.IdBobinaServilleta)

@@ -63,7 +63,8 @@ class BobinaServilletaRepository:
     def CodigosRegistrados(self, codigos: list[str]) -> list[str]:
         filas = self.caller.Consultar(
             select(UnidadBobinaServilleta.CodigoBobina).where(
-                func.upper(UnidadBobinaServilleta.CodigoBobina).in_(codigos)
+                func.upper(UnidadBobinaServilleta.CodigoBobina).in_(codigos),
+                UnidadBobinaServilleta.Rechazada.is_(False),
             )
         )
         return [fila["CodigoBobina"] for fila in filas]

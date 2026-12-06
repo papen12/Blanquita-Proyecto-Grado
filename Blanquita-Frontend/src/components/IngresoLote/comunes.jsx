@@ -31,8 +31,19 @@ const ETIQUETA = "text-xs font-bold uppercase tracking-wide text-slate-600";
 const PESTANA = "flex-1 font-bold sm:flex-none sm:px-6";
 
 export function PestanasIngreso({ lotes, children }) {
+  const [pestana, setPestana] = useState("ingresar");
+
+  useEffect(() => {
+    const revisarHash = () => {
+      if (window.location.hash === "#lotes") setPestana("lotes");
+    };
+    revisarHash();
+    window.addEventListener("hashchange", revisarHash);
+    return () => window.removeEventListener("hashchange", revisarHash);
+  }, []);
+
   return (
-    <Tabs defaultValue="ingresar">
+    <Tabs value={pestana} onValueChange={setPestana}>
       <TabsList className="mb-5 h-11 w-full sm:w-auto">
         <TabsTrigger value="ingresar" className={PESTANA}>
           Ingresar lote
@@ -49,7 +60,7 @@ export function PestanasIngreso({ lotes, children }) {
   );
 }
 
-export function ResultadoLote({ descripcion, children, onCerrar }) {
+export function ResultadoLote({ descripcion, pendiente, children, onCerrar }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-200">
       <div className="flex items-center gap-3.5">
@@ -59,6 +70,11 @@ export function ResultadoLote({ descripcion, children, onCerrar }) {
         <div className={cn("flex flex-col", children ? "gap-1" : "gap-0.5")}>
           <div className="text-base font-extrabold text-slate-900">Lote registrado</div>
           <div className="text-sm text-slate-600">{descripcion}</div>
+          {pendiente && (
+            <div className="text-[12.5px] font-semibold text-amber-700">
+              Queda pendiente de aprobación: apruébalo en "Ver lotes" para que pase al almacén.
+            </div>
+          )}
           {children}
         </div>
       </div>
@@ -350,6 +366,7 @@ export function DialogoConfirmarLote({
   editable,
   aviso = "Una vez registrado el lote ya no se podrá editar.",
   inusuales = [],
+  pendiente,
   onCancelar,
   onConfirmar,
 }) {
@@ -375,7 +392,7 @@ export function DialogoConfirmarLote({
             <strong className="text-slate-900">
               {cantidad} {unidad}
             </strong>{" "}
-            al almacén.
+            {pendiente ? "como lote pendiente de aprobación." : "al almacén."}
           </DialogDescription>
         </DialogHeader>
 

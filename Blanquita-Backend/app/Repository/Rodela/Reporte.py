@@ -108,12 +108,14 @@ class ReporteRodelaRepository:
                 LoteRodela.IdLoteRodela,
                 LoteRodela.FechaRecepcion,
                 Proveedor.NombreProveedor,
+                LoteRodela.IdEstadoLote,
+                LoteRodela.MotivoRevision,
                 cantidad.label("CantidadRodelas"),
             )
             .join(Proveedor, Proveedor.IdProveedor == LoteRodela.IdProveedor)
             .outerjoin(Rodela, and_(*condiciones_rodela))
             .group_by(LoteRodela.IdLoteRodela, LoteRodela.FechaRecepcion, Proveedor.NombreProveedor)
-            .order_by(LoteRodela.FechaRecepcion.desc())
+            .order_by(LoteRodela.FechaRecepcion.desc(), LoteRodela.IdLoteRodela.desc())
         )
 
         if params.get("p_FechaInicio") is not None:

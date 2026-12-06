@@ -234,6 +234,7 @@ class InventarioBobinaServilletaRepository:
             select(UnidadBobinaServilleta.CodigoBobina).where(
                 func.upper(UnidadBobinaServilleta.CodigoBobina).in_(codigos),
                 UnidadBobinaServilleta.IdUnidadBobinaServilleta.not_in(ids_excluir),
+                UnidadBobinaServilleta.Rechazada.is_(False),
             )
         )
         return [fila["CodigoBobina"] for fila in filas]

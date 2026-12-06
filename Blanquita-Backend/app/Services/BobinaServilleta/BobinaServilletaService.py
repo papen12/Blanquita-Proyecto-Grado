@@ -4,7 +4,7 @@ from datetime import datetime
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.Constants.Estados import ESTADO_MATERIA_PRIMA_EN_ALMACEN
+from app.Constants.Estados import ESTADO_LOTE_PENDIENTE, ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION
 from app.Models.BobinaServilleta.BobinaServilleta import (
     IngresoBobinaServilletaRequest,
     IngresoBobinaServilletaResponse,
@@ -119,12 +119,13 @@ class BobinaServilletaService:
                 IdProveedor=data.IdProveedor,
                 IdUsuario=id_usuario,
                 FechaRecepcion=datetime.now(ZONA_BOLIVIA).date(),
+                IdEstadoLote=ESTADO_LOTE_PENDIENTE,
             ),
             [
                 (
                     BobinaServilleta(
                         IdTipoBobinaServilleta=data.IdTipoBobinaServilleta,
-                        IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+                        IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION,
                     ),
                     [
                         UnidadBobinaServilleta(

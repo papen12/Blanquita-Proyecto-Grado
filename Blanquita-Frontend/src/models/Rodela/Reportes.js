@@ -46,7 +46,9 @@ export const LoteRodelaCatalogoResponse = (data) => ({
   IdLoteRodela: data.IdLoteRodela,
   FechaRecepcion: data.FechaRecepcion,
   NombreProveedor: data.NombreProveedor,
-  CantidadRodelas: data.CantidadRodelas
+  CantidadRodelas: data.CantidadRodelas,
+  IdEstadoLote: data.IdEstadoLote ?? null,
+  MotivoRevision: data.MotivoRevision ?? null
 });
 
 export const VerLotesRodelaResponse = (data) => ({

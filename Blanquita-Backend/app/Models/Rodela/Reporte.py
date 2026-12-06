@@ -98,6 +98,8 @@ class LoteRodelaCatalogoResponse(BaseModel):
     FechaRecepcion: date
     NombreProveedor: str
     CantidadRodelas: int
+    IdEstadoLote: int
+    MotivoRevision: Optional[str] = None
 
 
 class VerLotesRodelaResponse(BaseModel):

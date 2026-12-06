@@ -320,3 +320,21 @@ export const ObservacionReingreso=[
   "Reingreso por selección de bobina errona a producción",
   "Bobina reparada"
 ]
+
+export const MotivosRechazoLote=[
+  "Datos mal ingresados",
+  "Tipo de materia prima incorrecto",
+  "Proveedor incorrecto",
+  "Códigos mal registrados",
+  "Pesos o gramaje mal registrados",
+  "La cantidad no coincide con la nota de remisión",
+  "Lote registrado dos veces",
+  "Material dañado o defectuoso"
+]
+
+export const MotivosAprobacionLote=[
+  "Coincide con la nota de remisión",
+  "Códigos verificados",
+  "Pesos verificados",
+  "Material en buen estado"
+]

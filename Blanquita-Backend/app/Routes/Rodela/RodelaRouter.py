@@ -35,7 +35,7 @@ def rodela_service(db: Session = Depends(get_db)) -> RodelaService:
 def CargarLoteRodela(
     data: IngresoRodelaRequest,
     tareas: BackgroundTasks,
-    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION, ROL_OPERADOR])),
+    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION])),
     service: RodelaService = Depends(rodela_service)
 ):
     resultado = service.InsertarRodelas(data, usuario_actual["IdUsuario"])

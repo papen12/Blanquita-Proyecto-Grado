@@ -18,3 +18,11 @@ class TipoMovimientoMateriaPrima(Base):
     NombreMovimiento: Mapped[str] = mapped_column(Text)
     AplicaA: Mapped[str] = mapped_column(Text)
     DescripcionTipoMovimientoMateriaPrima: Mapped[str | None] = mapped_column(Text)
+
+
+class EstadoLote(Base):
+    __tablename__ = "EstadoLote"
+
+    IdEstadoLote: Mapped[int] = mapped_column(primary_key=True)
+    NombreEstadoLote: Mapped[str] = mapped_column(Text)
+    DescripcionEstadoLote: Mapped[str | None] = mapped_column(Text)

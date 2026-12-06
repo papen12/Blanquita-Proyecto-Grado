@@ -27,6 +27,14 @@ export const EstadosMateriaPrima=
   {
     "IdEstadoMateriaPrima": 7,
     "TipoEstado": "Terminada"
+  },
+  {
+    "IdEstadoMateriaPrima": 8,
+    "TipoEstado": "Pendiente de aprobación"
+  },
+  {
+    "IdEstadoMateriaPrima": 9,
+    "TipoEstado": "Rechazado"
   }
 ]
 
@@ -84,3 +92,13 @@ export const EstadosCatalogo = [
 ];
 
 export const nombreEstadoCatalogo = (activo) => (activo ? "Activo" : "Inactivo");
+
+export const ESTADO_LOTE_PENDIENTE = 1;
+export const ESTADO_LOTE_APROBADO = 2;
+export const ESTADO_LOTE_RECHAZADO = 3;
+
+export const NOMBRES_ESTADO_LOTE = {
+  [ESTADO_LOTE_PENDIENTE]: "Pendiente",
+  [ESTADO_LOTE_APROBADO]: "Aprobado",
+  [ESTADO_LOTE_RECHAZADO]: "Rechazado",
+};

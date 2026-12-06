@@ -342,6 +342,8 @@ class ReporteBobinaServilletaRepository:
                 LoteBobinaServilleta.IdLoteBobinaServilleta,
                 LoteBobinaServilleta.FechaRecepcion,
                 Proveedor.NombreProveedor,
+                LoteBobinaServilleta.IdEstadoLote,
+                LoteBobinaServilleta.MotivoRevision,
                 cantidad.label("CantidadBobinas"),
             )
             .join(Proveedor, Proveedor.IdProveedor == LoteBobinaServilleta.IdProveedor)
@@ -351,7 +353,10 @@ class ReporteBobinaServilletaRepository:
                 LoteBobinaServilleta.FechaRecepcion,
                 Proveedor.NombreProveedor,
             )
-            .order_by(LoteBobinaServilleta.FechaRecepcion.desc())
+            .order_by(
+                LoteBobinaServilleta.FechaRecepcion.desc(),
+                LoteBobinaServilleta.IdLoteBobinaServilleta.desc(),
+            )
         )
 
         if params.get("p_FechaInicio") is not None:

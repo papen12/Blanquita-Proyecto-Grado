@@ -76,6 +76,8 @@ class LoteEmpaqueReporteResponse(BaseModel):
     FechaRecepcion: date
     NombreProveedor: str
     CantidadToneladasPedida: Optional[Decimal] = None
+    IdEstadoLote: Optional[int] = None
+    MotivoRevision: Optional[str] = None
     FechaRegistro: datetime
     Ci: str
     PrimerNombre: str

@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CircleCheck,
   CirclePause,
+  ClipboardCheck,
   Eye,
   Factory,
   Lock,
@@ -27,7 +28,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { verNotificaciones } from "@/services/Notificacion/Notificacion";
 import { PREFIJO_POR_ROL } from "@/constants/Values";
 import { ESTILO_STOCK } from "@/utils/stock";
-import { formatearSegundos, segundosDesde } from "@/utils/dates";
+import { dateOnlyFormatter, formatearSegundos, segundosDesde } from "@/utils/dates";
 import { textoMovimientosBloqueados } from "@/utils/bloqueoProducto";
 
 const INTERVALO_ACTUALIZACION_MS = 120000;
@@ -42,6 +43,13 @@ const RUTA_INVENTARIO_DOMINIO = {
   empaquebolsa: "empaque/bolsa-inventario",
   bolsajava: "empaque/jaba-inventario",
   insumo: "insumos/inventario",
+};
+
+const RUTA_INGRESO_LOTE = {
+  "bobina-papel": "bobina-papel/ingreso",
+  "bobina-servilleta": "bobina-servilleta/ingreso",
+  rodela: "rodela/ingreso",
+  "empaque-bobina": "empaque/bobina-ingreso",
 };
 
 const IconoBobinaPapel = (props) => <Icon iconNode={toiletRoll} {...props} />;
@@ -311,6 +319,51 @@ function SeccionStock({ stock, prefijo }) {
   );
 }
 
+function ItemLote({ lote, prefijo }) {
+  return (
+    <a
+      href={`/${prefijo}/${RUTA_INGRESO_LOTE[lote.Clase]}#lotes`}
+      className="flex flex-col gap-1.5 rounded-xl bg-amber-50/40 p-3 ring-1 ring-amber-200 transition-colors hover:bg-slate-50"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 text-[13.5px] font-extrabold text-slate-900">
+          Lote #{lote.IdLote}
+          <span className="font-semibold text-slate-500"> · {lote.NombreClase}</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-extrabold text-amber-600">
+          <ClipboardCheck size={14} />
+          Pendiente
+        </span>
+      </div>
+      <div className="text-[12.5px] text-slate-700">
+        {numero(lote.Cantidad)} {lote.Cantidad === 1 ? "unidad" : "unidades"} · {lote.NombreProveedor} · Recepción{" "}
+        {dateOnlyFormatter(lote.FechaRecepcion)}
+      </div>
+      {lote.RegistradoPor && (
+        <div className="text-[12px] text-slate-500">Registró {lote.RegistradoPor}</div>
+      )}
+    </a>
+  );
+}
+
+function SeccionLotes({ lotes, prefijo }) {
+  return (
+    <Seccion
+      valor="lotes"
+      titulo="Lotes pendientes de aprobación"
+      icono={ClipboardCheck}
+      cantidad={lotes.length}
+      urgente
+    >
+      <div className="flex flex-col gap-2">
+        {lotes.map((lote) => (
+          <ItemLote key={`${lote.Clase}-${lote.IdLote}`} lote={lote} prefijo={prefijo} />
+        ))}
+      </div>
+    </Seccion>
+  );
+}
+
 const horaCorta = (hora) => (hora ?? "").slice(0, 5);
 
 function SeccionModoConsulta({ modo }) {
@@ -392,7 +445,7 @@ function Contenido({ datos, prefijo, ahora }) {
             <CircleCheck />
           </EmptyMedia>
           <EmptyTitle className="text-[14px] font-bold text-slate-700">Todo en orden</EmptyTitle>
-          <EmptyDescription className="text-[12.5px]">No hay alertas ni producciones abiertas.</EmptyDescription>
+          <EmptyDescription className="text-[12.5px]">No hay alertas, lotes pendientes ni producciones abiertas.</EmptyDescription>
         </EmptyHeader>
       </Empty>
     );
@@ -417,6 +470,10 @@ function Contenido({ datos, prefijo, ahora }) {
     datos.BloqueoProductoTerminado?.Bloqueado && {
       valor: "bloqueo",
       nodo: <SeccionBloqueo bloqueo={datos.BloqueoProductoTerminado} prefijo={prefijo} ahora={ahora} />,
+    },
+    datos.LotesPendientes?.length > 0 && {
+      valor: "lotes",
+      nodo: <SeccionLotes lotes={datos.LotesPendientes} prefijo={prefijo} />,
     },
     datos.Stock && {
       valor: "stock",
@@ -490,6 +547,7 @@ export default function Notificaciones({ idRol, renderBoton }) {
   const urgente = Boolean(
     datos &&
       (alertasStock > 0 ||
+        datos.LotesPendientes?.length > 0 ||
         datos.Atrasadas > 0 ||
         datos.BloqueoProductoTerminado?.Bloqueado ||
         datos.ConteoProductoTerminado ||

@@ -196,6 +196,8 @@ class ReporteEmpaqueService:
                     "FechaRecepcion": fila["FechaRecepcion"],
                     "NombreProveedor": fila["NombreProveedor"],
                     "CantidadToneladasPedida": fila["CantidadToneladasPedida"],
+                    "IdEstadoLote": fila["IdEstadoLote"],
+                    "MotivoRevision": fila["MotivoRevision"],
                     "FechaRegistro": fila["FechaMovimiento"],
                     "Ci": fila["Ci"],
                     "PrimerNombre": fila["PrimerNombre"],

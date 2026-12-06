@@ -35,7 +35,14 @@ def _lider(titulo: str, cuerpo: str, ruta: str) -> AvisoPush:
 
 
 def aviso_ingreso_lote(materia: str, cantidad: int, ruta: str) -> AvisoPush:
-    return _gerente_lider(f"Nuevo lote de {materia}", f"Se registró un lote con {cantidad} en total.", ruta)
+    return _gerente_lider(f"Nuevo lote de {materia}", f"Se registró un lote con {cantidad} en total, pendiente de aprobación.", ruta)
+
+
+def aviso_revision_lote(materia: str, id_lote: int, estado: str, cantidad: int, motivo: str | None, ruta: str) -> AvisoPush:
+    cuerpo = f"Lote #{id_lote} con {cantidad} en total."
+    if motivo:
+        cuerpo = f"{cuerpo} Motivo: {motivo}"
+    return _gerente_lider(f"Lote de {materia} {estado.lower()}", cuerpo, ruta)
 
 
 def aviso_edicion(materia: str, detalle: str, ruta: str) -> AvisoPush:
