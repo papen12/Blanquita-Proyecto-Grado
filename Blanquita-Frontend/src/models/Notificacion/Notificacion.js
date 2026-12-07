@@ -58,6 +58,15 @@ export const LoteNotificacionResponse = (data) => ({
   Cantidad: Number(data.Cantidad ?? 0),
 });
 
+export const SalidaNotificacionResponse = (data) => ({
+  IdDespacho: data.IdDespacho,
+  FechaMovimiento: data.FechaMovimiento,
+  RegistradoPor: data.RegistradoPor,
+  Observacion: data.Observacion ?? null,
+  NumeroPresentaciones: Number(data.NumeroPresentaciones ?? 0),
+  CantidadTotal: Number(data.CantidadTotal ?? 0),
+});
+
 export const NotificacionesResponse = (data) => ({
   ModoConsulta: data.ModoConsulta
     ? { HoraInicio: data.ModoConsulta.HoraInicio, HoraFin: data.ModoConsulta.HoraFin }
@@ -76,6 +85,9 @@ export const NotificacionesResponse = (data) => ({
     : null,
   HorasAlertaConteo: Number(data.HorasAlertaConteo ?? 0),
   LotesPendientes: data.LotesPendientes ? data.LotesPendientes.map(LoteNotificacionResponse) : null,
+  SalidasPendientes: data.SalidasPendientes
+    ? data.SalidasPendientes.map(SalidaNotificacionResponse)
+    : null,
   BobinaPapel: ProduccionResponse(data.BobinaPapel, ProduccionBobinaPapelResponse),
   BobinaServilleta: ProduccionResponse(data.BobinaServilleta, ProduccionBobinaServilletaResponse),
   HorasAlertaPausa: Number(data.HorasAlertaPausa ?? 0),

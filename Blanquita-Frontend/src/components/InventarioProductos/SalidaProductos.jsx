@@ -200,7 +200,7 @@ export default function SalidaProductoTerminado({ inventario, onStockActualizado
       );
       onStockActualizado(respuesta.Presentaciones);
       toast.success(
-        `Salida registrada: ${respuesta.Presentaciones.length} presentación(es), ${respuesta.CantidadTotal} unidades`,
+        `Salida N° ${respuesta.IdDespacho} registrada, pendiente de aprobación: ${respuesta.Presentaciones.length} presentación(es), ${respuesta.CantidadTotal} unidades`,
       );
       limpiar();
       setConfirmando(false);
@@ -347,7 +347,8 @@ export default function SalidaProductoTerminado({ inventario, onStockActualizado
             <DialogDescription>
               {lineasValidas.length}{" "}
               {lineasValidas.length === 1 ? "presentación" : "presentaciones"} · {totalUnidades}{" "}
-              unidades saldrán del inventario. Esta acción no se puede deshacer desde aquí.
+              unidades saldrán del inventario. La salida quedará pendiente de aprobación:
+              después apruébala o recházala desde las salidas registradas.
             </DialogDescription>
           </DialogHeader>
 
@@ -399,7 +400,7 @@ export default function SalidaProductoTerminado({ inventario, onStockActualizado
             />
             <span className="flex flex-col gap-0.5">
               <span className="text-sm font-bold text-slate-900">
-                Estoy seguro de sacar estos productos del inventario
+                Verifiqué las presentaciones y cantidades con el despacho
               </span>
               <span className="text-[12.5px] text-slate-600">
                 Esta acción quedará registrada con su usuario.

@@ -49,6 +49,15 @@ class LoteNotificacion(BaseModel):
     Cantidad: int
 
 
+class SalidaNotificacion(BaseModel):
+    IdDespacho: int
+    FechaMovimiento: datetime
+    RegistradoPor: str
+    Observacion: str | None = None
+    NumeroPresentaciones: int
+    CantidadTotal: int
+
+
 class ModoConsultaNotificaciones(BaseModel):
     HoraInicio: time
     HoraFin: time
@@ -61,6 +70,7 @@ class NotificacionesResponse(BaseModel):
     ConteoProductoTerminado: ResumenConteoProductoTerminadoResponse | None
     HorasAlertaConteo: int
     LotesPendientes: list[LoteNotificacion] | None
+    SalidasPendientes: list[SalidaNotificacion] | None
     BobinaPapel: ProduccionBobinaPapelNotificaciones
     BobinaServilleta: ProduccionBobinaServilletaNotificaciones
     HorasAlertaPausa: int

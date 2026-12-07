@@ -5,7 +5,7 @@ RUTA_ACCIONES_ADMIN = "/admin/acciones"
 RUTA_ACCESOS_ADMIN = "/admin/accesos"
 RUTA_INVENTARIO_PRODUCTO = "producto/inventario"
 RUTA_MOVIMIENTOS_PRODUCTO = "producto/movimientos"
-RUTA_REPORTE_SALIDAS = "reportes/producto/salidas"
+RUTA_REPORTE_SALIDAS = "reportes/producto/salida"
 
 RUTA_INVENTARIO_BOBINA_PAPEL = "bobina-papel/inventario"
 RUTA_INVENTARIO_BOBINA_SERVILLETA = "bobina-servilleta/inventario"
@@ -85,11 +85,28 @@ def aviso_posposicion(materia: str, motivo: str | None, ruta: str) -> AvisoPush:
     return _gerente_lider(f"Producción de {materia} pospuesta", motivo or "Sin motivo", ruta)
 
 
-def aviso_salida(cantidad: int, observacion: str) -> AvisoPush:
+def aviso_salida(id_despacho: int, cantidad: int, observacion: str) -> AvisoPush:
     return _gerente_lider(
-        "Salida de producto terminado",
+        f"Salida N° {id_despacho} pendiente de aprobación",
         f"{cantidad} en total. {observacion}",
-        RUTA_REPORTE_SALIDAS,
+        f"{RUTA_REPORTE_SALIDAS}/{id_despacho}",
+    )
+
+
+def aviso_aprobacion_salida(id_despacho: int, cantidad: int, observacion: str | None) -> AvisoPush:
+    cuerpo = f"{cantidad} en total, cantidades confirmadas."
+    return _gerente_lider(
+        f"Salida N° {id_despacho} aprobada",
+        f"{cuerpo} {observacion}" if observacion else cuerpo,
+        f"{RUTA_REPORTE_SALIDAS}/{id_despacho}",
+    )
+
+
+def aviso_rechazo_salida(id_despacho: int, cantidad: int, motivo: str) -> AvisoPush:
+    return _gerente_lider(
+        f"Salida N° {id_despacho} rechazada",
+        f"{cantidad} en total devueltos al inventario. {motivo}",
+        f"{RUTA_REPORTE_SALIDAS}/{id_despacho}",
     )
 
 
@@ -124,7 +141,7 @@ def aviso_cierre_conteo() -> AvisoPush:
 
 
 def aviso_anulacion_conteo(motivo: str) -> AvisoPush:
-    return _planta("Conteo físico anulado", f"Movimientos liberados. {motivo}")
+    return _planta("Conteo físico rechazado", f"Movimientos liberados. {motivo}")
 
 
 def aviso_stock_critico(nombre: str, cantidad: int, minimo: int) -> AvisoPush:

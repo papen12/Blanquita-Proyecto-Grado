@@ -4,6 +4,8 @@ from app.Config.supabase import get_db
 from app.Services.Notificacion.Push import avisar_push
 from app.Services.Notificacion.Avisos import (
     aviso_ajuste,
+    aviso_rechazo_salida,
+    aviso_aprobacion_salida,
     aviso_bloqueo,
     aviso_desbloqueo,
     aviso_salida,
@@ -15,6 +17,10 @@ from app.Models.InventarioFinal.ProductoFinal import(
       IngresoProductoTerminadoResponse,
       SalidaProductoTerminadoRequest,
       SalidaProductoTerminadoResponse,
+      RechazarSalidaProductoTerminadoRequest,
+      RechazarSalidaProductoTerminadoResponse,
+      AprobarSalidaProductoTerminadoRequest,
+      ResultadoRevisionSalidaResponse,
       CorreccionProductoTerminadoRequest,
       CorreccionProductoTerminadoResponse,
       VerInventarioProductoTerminadoResponse,
@@ -61,7 +67,47 @@ def InsertarSalidaInventario(
     service: ProductoFinalService = Depends(producto_terminado_service)
 ):
     resultado = service.InsertarSalidaProductoTerminado(data, usuario_actual["IdUsuario"])
-    avisar_push(tareas, aviso_salida(resultado.CantidadTotal, resultado.Observacion), usuario_actual["IdUsuario"])
+    avisar_push(tareas, aviso_salida(resultado.IdDespacho, resultado.CantidadTotal, resultado.Observacion), usuario_actual["IdUsuario"])
+    return resultado
+
+@ProductoFinalRouter.post(
+    "/salida/{id_despacho}/aprobar",
+    response_model=ResultadoRevisionSalidaResponse,
+    status_code=200
+)
+def AprobarSalidaInventario(
+    id_despacho: int,
+    data: AprobarSalidaProductoTerminadoRequest,
+    tareas: BackgroundTasks,
+    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION])),
+    service: ProductoFinalService = Depends(producto_terminado_service)
+):
+    resultado = service.AprobarSalidaProductoTerminado(id_despacho, data, usuario_actual["IdUsuario"])
+    avisar_push(
+        tareas,
+        aviso_aprobacion_salida(resultado.IdDespacho, resultado.CantidadTotal, resultado.ObservacionRevision),
+        usuario_actual["IdUsuario"],
+    )
+    return resultado
+
+@ProductoFinalRouter.post(
+    "/salida/{id_despacho}/rechazar",
+    response_model=RechazarSalidaProductoTerminadoResponse,
+    status_code=200
+)
+def RechazarSalidaInventario(
+    id_despacho: int,
+    data: RechazarSalidaProductoTerminadoRequest,
+    tareas: BackgroundTasks,
+    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION])),
+    service: ProductoFinalService = Depends(producto_terminado_service)
+):
+    resultado = service.RechazarSalidaProductoTerminado(id_despacho, data, usuario_actual["IdUsuario"])
+    avisar_push(
+        tareas,
+        aviso_rechazo_salida(resultado.IdDespacho, resultado.CantidadTotal, resultado.MotivoRechazo),
+        usuario_actual["IdUsuario"],
+    )
     return resultado
 
 @ProductoFinalRouter.post(

@@ -145,6 +145,10 @@ class MovimientoSalidaProductoTerminadoResponse(BaseModel):
     PrimerNombre: str
     ApellidoPaterno: str
     NombreRol: str
+    Rechazada: bool = False
+    FechaRechazo: Optional[datetime] = None
+    MotivoRechazo: Optional[str] = None
+    RechazadoPor: Optional[str] = None
 
 
 class ReporteSalidasProductoTerminadoResponse(BaseModel):
@@ -153,6 +157,8 @@ class ReporteSalidasProductoTerminadoResponse(BaseModel):
     TodasLasLineas: bool
     NombresLineas: list[str]
     NumeroSalidas: int
+    NumeroRechazadas: int = 0
+    NumeroPendientes: int = 0
     Lineas: list[SalidaLineaResponse]
     Presentaciones: list[SalidaPresentacionResponse]
     Movimientos: list[MovimientoSalidaProductoTerminadoResponse]
@@ -168,6 +174,16 @@ class DespachoSalidaResponse(BaseModel):
     NombreRol: str
     NumeroPresentaciones: int
     CantidadTotal: int
+    Rechazada: bool = False
+    FechaRechazo: Optional[datetime] = None
+    MotivoRechazo: Optional[str] = None
+    RechazadoPor: Optional[str] = None
+    IdEstadoSalida: int = 2
+    NombreEstadoSalida: str = "Aprobada"
+    RevisadoPor: Optional[str] = None
+    FechaRevision: Optional[datetime] = None
+    ObservacionRevision: Optional[str] = None
+    Pendiente: bool = False
     Items: list[MovimientoSalidaProductoTerminadoResponse]
 
 

@@ -217,6 +217,36 @@ def numero_salida_por_movimiento(data: ReporteSalidasConDespachosResponse) -> di
     }
 
 
+def estado_salida_por_movimiento(data: ReporteSalidasConDespachosResponse) -> dict[int, str]:
+    return {
+        item.IdMovimientoProductoTerminado: despacho.NombreEstadoSalida
+        for despacho in data.Despachos
+        for item in despacho.Items
+    }
+
+
+def _texto_accion(etiqueta: str, fecha: datetime | None, usuario: str | None) -> str:
+    partes = [etiqueta]
+    if fecha:
+        local = fecha.astimezone(ZONA_BOLIVIA)
+        partes.append(f"el {local:%d/%m/%Y} a las {local:%H:%M}")
+    if usuario:
+        partes.append(f"por {usuario}")
+    return " ".join(partes)
+
+
+def texto_estado_salida(data: DespachoSalidaResponse) -> str:
+    if data.Rechazada:
+        texto = _texto_accion("RECHAZADA", data.FechaRechazo, data.RechazadoPor)
+        return f"{texto}. Motivo: {data.MotivoRechazo}" if data.MotivoRechazo else texto
+    if data.Pendiente:
+        return "Estado: Pendiente de aprobación."
+    if not data.RevisadoPor:
+        return f"Estado: {data.NombreEstadoSalida}."
+    texto = _texto_accion("Aprobada", data.FechaRevision, data.RevisadoPor)
+    return f"{texto}. Observación: {data.ObservacionRevision}" if data.ObservacionRevision else texto
+
+
 def _texto_lineas_salidas(data: ReporteSalidasConDespachosResponse) -> str:
     if data.TodasLasLineas:
         return "Todas"
@@ -236,6 +266,13 @@ def construir_reporte_salidas_producto_terminado(
         generado_en=datetime.now(ZONA_BOLIVIA),
         generado_por=generado_por,
     )
+
+    if data.NumeroRechazadas:
+        reporte.parrafo(
+            f"Salidas rechazadas en el período: {data.NumeroRechazadas}. Se muestran en el detalle y no suman en los totales."
+        )
+    if data.NumeroPendientes:
+        reporte.parrafo(f"Salidas pendientes de aprobación en el período: {data.NumeroPendientes}.")
 
     reporte.titulo_seccion("Resumen por línea")
     reporte.tabla(
@@ -262,11 +299,20 @@ def construir_reporte_salidas_producto_terminado(
     )
 
     numero_salida = numero_salida_por_movimiento(data)
+    estado_salida = estado_salida_por_movimiento(data)
 
     reporte.titulo_seccion(f"Detalle de salidas ({len(data.Despachos)})")
     reporte.tabla(
         columnas=[
-            ("Salida", lambda m: f"N° {numero_salida[m.IdMovimientoProductoTerminado]}"),
+            (
+                "Salida",
+                lambda m: reporte.celda_multilinea(
+                    [
+                        f"N° {numero_salida[m.IdMovimientoProductoTerminado]}",
+                        estado_salida[m.IdMovimientoProductoTerminado],
+                    ]
+                ),
+            ),
             ("Fecha", "FechaMovimiento"),
             ("Código", "CodigoPresentacion"),
             ("Producto", "NombrePresentacion"),
@@ -277,7 +323,12 @@ def construir_reporte_salidas_producto_terminado(
                     [f"{m.PrimerNombre} {m.ApellidoPaterno},", m.Ci, m.NombreRol]
                 ),
             ),
-            ("Observación", "Observacion"),
+            (
+                "Observación",
+                lambda m: f"{m.Observacion or '-'} · Rechazada: {m.MotivoRechazo}"
+                if m.Rechazada
+                else m.Observacion or "-",
+            ),
         ],
         filas=data.Movimientos,
     )
@@ -301,12 +352,13 @@ def construir_reporte_despacho_salida(
 ) -> bytes:
     fecha = data.FechaMovimiento.astimezone(ZONA_BOLIVIA)
     reporte = Reporte(
-        titulo=f"Salida de producto terminado N° {data.IdDespacho}",
+        titulo=f"Salida de producto terminado N° {data.IdDespacho}{' (RECHAZADA)' if data.Rechazada else ''}",
         subtitulo=f"Registrada el {fecha:%d/%m/%Y} a las {fecha:%H:%M}",
         generado_en=datetime.now(ZONA_BOLIVIA),
         generado_por=generado_por,
     )
 
+    reporte.parrafo(texto_estado_salida(data))
     reporte.parrafo(f"Observación: {data.Observacion or '-'}")
     reporte.titulo_seccion(f"Presentaciones ({data.NumeroPresentaciones})")
     reporte.tabla(

@@ -1,7 +1,7 @@
 from datetime import date
 
-from sqlalchemy import Integer, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Integer, exists, func, select
+from sqlalchemy.orm import Session, aliased
 
 from app.Constants.Estados import MOVIMIENTO_PT_SALIDA
 from app.Repository.Consultas import filtro_rango, listar_turnos, nivel_stock, nombre_operador
@@ -109,9 +109,13 @@ class InicioProductoTerminadoRepository:
 
     def UltimaSalida(self) -> int | None:
         mpt = MovimientoProductoTerminado
+        rechazo = aliased(MovimientoProductoTerminado)
         filas = self.caller.Consultar(
             select(mpt.IdMovimientoProductoTerminado)
-            .where(mpt.IdTipoMovimientoInventario == MOVIMIENTO_PT_SALIDA)
+            .where(
+                mpt.IdTipoMovimientoInventario == MOVIMIENTO_PT_SALIDA,
+                ~exists().where(rechazo.IdMovimientoRechazado == mpt.IdMovimientoProductoTerminado),
+            )
             .order_by(mpt.FechaMovimiento.desc(), mpt.IdMovimientoProductoTerminado.asc())
             .limit(1)
         )

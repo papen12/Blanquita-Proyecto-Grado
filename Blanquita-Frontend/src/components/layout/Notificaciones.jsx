@@ -16,6 +16,7 @@ import {
   SquareStack,
   Timer,
   TriangleAlert,
+  Truck,
   X,
 } from "lucide-react";
 import { toiletRoll } from "@lucide/lab";
@@ -364,6 +365,55 @@ function SeccionLotes({ lotes, prefijo }) {
   );
 }
 
+const RUTA_SALIDA_PRODUCTO = "reportes/producto/salida";
+
+function ItemSalida({ salida, prefijo }) {
+  return (
+    <a
+      href={`/${prefijo}/${RUTA_SALIDA_PRODUCTO}/${salida.IdDespacho}`}
+      className="flex flex-col gap-1.5 rounded-xl bg-amber-50/40 p-3 ring-1 ring-amber-200 transition-colors hover:bg-slate-50"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 text-[13.5px] font-extrabold text-slate-900">
+          Salida N° {salida.IdDespacho}
+          <span className="font-semibold text-slate-500"> · Producto terminado</span>
+        </div>
+        <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-extrabold text-amber-600">
+          <ClipboardCheck size={14} />
+          Pendiente
+        </span>
+      </div>
+      <div className="text-[12.5px] text-slate-700">
+        {numero(salida.CantidadTotal)} en {salida.NumeroPresentaciones}{" "}
+        {salida.NumeroPresentaciones === 1 ? "presentación" : "presentaciones"}
+        {salida.Observacion ? ` · ${salida.Observacion}` : ""}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500">
+        <span>Registró {salida.RegistradoPor}</span>
+        <span>{format(new Date(salida.FechaMovimiento), "dd/MM HH:mm")}</span>
+      </div>
+    </a>
+  );
+}
+
+function SeccionSalidas({ salidas, prefijo }) {
+  return (
+    <Seccion
+      valor="salidas"
+      titulo="Salidas pendientes de aprobación"
+      icono={Truck}
+      cantidad={salidas.length}
+      urgente
+    >
+      <div className="flex flex-col gap-2">
+        {salidas.map((salida) => (
+          <ItemSalida key={salida.IdDespacho} salida={salida} prefijo={prefijo} />
+        ))}
+      </div>
+    </Seccion>
+  );
+}
+
 const horaCorta = (hora) => (hora ?? "").slice(0, 5);
 
 function SeccionModoConsulta({ modo }) {
@@ -475,6 +525,10 @@ function Contenido({ datos, prefijo, ahora }) {
       valor: "lotes",
       nodo: <SeccionLotes lotes={datos.LotesPendientes} prefijo={prefijo} />,
     },
+    datos.SalidasPendientes?.length > 0 && {
+      valor: "salidas",
+      nodo: <SeccionSalidas salidas={datos.SalidasPendientes} prefijo={prefijo} />,
+    },
     datos.Stock && {
       valor: "stock",
       nodo: <SeccionStock stock={datos.Stock} prefijo={prefijo} />,
@@ -548,6 +602,7 @@ export default function Notificaciones({ idRol, renderBoton }) {
     datos &&
       (alertasStock > 0 ||
         datos.LotesPendientes?.length > 0 ||
+        datos.SalidasPendientes?.length > 0 ||
         datos.Atrasadas > 0 ||
         datos.BloqueoProductoTerminado?.Bloqueado ||
         datos.ConteoProductoTerminado ||

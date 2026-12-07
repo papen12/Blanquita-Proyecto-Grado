@@ -1,13 +1,16 @@
 from sqlalchemy import Date, Integer, cast, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.Repository.Consultas import ZONA_HORARIA, filtro_rango, listar_turnos
+from app.Repository.Consultas import ZONA_HORARIA, filtro_rango, listar_turnos, nombre_operador
 from app.Repository.DbCaller import DbCaller
+from app.Constants.Estados import ESTADO_SALIDA_PENDIENTE
 from app.Schemas.Producto import (
+    EstadoSalida,
     InventarioProductoTerminado,
     MovimientoProductoTerminado,
     PresentacionProducto,
     Producto,
+    RevisionSalidaProductoTerminado,
     TipoMovimientoInventario,
 )
 from app.Schemas.Produccion import Turno
@@ -21,6 +24,9 @@ TIPOS_MOVIMIENTO_PRODUCCION = (
     TIPO_MOVIMIENTO_DESCUENTO,
     TIPO_MOVIMIENTO_AUMENTO,
 )
+
+Rechazo = aliased(MovimientoProductoTerminado)
+UsuarioRevision = aliased(Usuario)
 
 
 class ReporteProductoTerminadoRepository:
@@ -185,11 +191,17 @@ class ReporteProductoTerminadoRepository:
                 Usuario.PrimerNombre,
                 Usuario.ApellidoPaterno,
                 Rol.NombreRol,
+                Rechazo.IdMovimientoProductoTerminado.is_not(None).label("Rechazada"),
+                Rechazo.FechaMovimiento.label("FechaRechazo"),
+                Rechazo.Observacion.label("MotivoRechazo"),
+                nombre_operador(UsuarioRevision).label("RechazadoPor"),
             )
             .join(PresentacionProducto, mpt.IdPresentacion == PresentacionProducto.IdPresentacion)
             .join(Producto, PresentacionProducto.IdProducto == Producto.IdProducto)
             .join(Usuario, mpt.IdUsuario == Usuario.IdUsuario)
             .join(Rol, Usuario.IdRol == Rol.IdRol)
+            .outerjoin(Rechazo, Rechazo.IdMovimientoRechazado == mpt.IdMovimientoProductoTerminado)
+            .outerjoin(UsuarioRevision, UsuarioRevision.IdUsuario == Rechazo.IdUsuario)
             .where(mpt.IdTipoMovimientoInventario == id_tipo_movimiento)
         )
 
@@ -209,7 +221,37 @@ class ReporteProductoTerminadoRepository:
         if params.get("p_IdsProducto"):
             consulta = consulta.where(Producto.IdProducto.in_(params["p_IdsProducto"]))
 
+        if not params.get("p_IncluirRechazadas"):
+            consulta = consulta.where(Rechazo.IdMovimientoProductoTerminado.is_(None))
+
         return self.caller.Consultar(consulta)
+
+    def RevisionesSalida(self, ids_despacho: list[int]) -> list[dict]:
+        if not ids_despacho:
+            return []
+        revision = RevisionSalidaProductoTerminado
+        return self.caller.Consultar(
+            select(
+                revision.IdMovimientoSalida,
+                revision.IdEstadoSalida,
+                EstadoSalida.NombreEstadoSalida,
+                nombre_operador(UsuarioRevision).label("RevisadoPor"),
+                revision.FechaRevision,
+                revision.ObservacionRevision,
+            )
+            .join(EstadoSalida, EstadoSalida.IdEstadoSalida == revision.IdEstadoSalida)
+            .outerjoin(UsuarioRevision, UsuarioRevision.IdUsuario == revision.IdUsuarioRevision)
+            .where(revision.IdMovimientoSalida.in_(ids_despacho))
+        )
+
+    def IdsDespachoPendientes(self) -> list[int]:
+        revision = RevisionSalidaProductoTerminado
+        filas = self.caller.Consultar(
+            select(revision.IdMovimientoSalida)
+            .where(revision.IdEstadoSalida == ESTADO_SALIDA_PENDIENTE)
+            .order_by(revision.IdMovimientoSalida)
+        )
+        return [fila["IdMovimientoSalida"] for fila in filas]
 
     def StockPresentaciones(self, ids_presentacion: list[int]) -> dict[int, int]:
         if not ids_presentacion:

@@ -6,6 +6,10 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 
 from app.Constants.Cantidades import DIAS_MAXIMOS_REPORTE_PRODUCCION
+from app.Constants.Estados import (
+    ESTADO_SALIDA_RECHAZADA,
+    ESTADO_SALIDA_PENDIENTE,
+)
 from app.Models.InventarioFinal.Reporte import (
     ReporteProduccionDiariaProductoTerminadoRequest,
     ReporteProduccionDiariaProductoTerminadoResponse,
@@ -284,7 +288,7 @@ class ReporteProductoTerminadoService:
         ]
 
     def ResumenSalidas(
-        self, data: ReporteSalidasProductoTerminadoRequest
+        self, data: ReporteSalidasProductoTerminadoRequest, incluir_rechazadas: bool = False
     ) -> ReporteSalidasConDespachosResponse:
         self._ValidarPeriodo(data.FechaInicio, data.FechaFin)
         lineas_solicitadas, todas_las_lineas = self._LineasSolicitadas(data.IdsProducto)
@@ -297,12 +301,14 @@ class ReporteProductoTerminadoService:
                     "p_FechaInicio": data.FechaInicio,
                     "p_FechaFin": data.FechaFin,
                     "p_IdsProducto": data.IdsProducto or None,
+                    "p_IncluirRechazadas": incluir_rechazadas,
                 }
             )
         ]
+        vigentes = [m for m in movimientos if not m.Rechazada]
 
         presentaciones: dict[int, dict] = {}
-        for m in movimientos:
+        for m in vigentes:
             acumulado = presentaciones.setdefault(
                 m.IdPresentacion,
                 {
@@ -344,7 +350,7 @@ class ReporteProductoTerminadoService:
                     NumeroSalidas=len(
                         {
                             (m.FechaMovimiento, m.Ci)
-                            for m in movimientos
+                            for m in vigentes
                             if m.IdProducto == producto["IdProducto"]
                         }
                     ),
@@ -358,7 +364,9 @@ class ReporteProductoTerminadoService:
             PeriodoFin=data.FechaFin,
             TodasLasLineas=todas_las_lineas,
             NombresLineas=[p["NombreProducto"] for p in lineas_solicitadas],
-            NumeroSalidas=len(despachos),
+            NumeroSalidas=sum(1 for d in despachos if not d.Rechazada),
+            NumeroRechazadas=sum(1 for d in despachos if d.Rechazada),
+            NumeroPendientes=sum(1 for d in despachos if d.Pendiente),
             Lineas=lineas,
             Presentaciones=filas_presentacion,
             Movimientos=movimientos,
@@ -368,7 +376,7 @@ class ReporteProductoTerminadoService:
     def ReporteSalidas(
         self, data: ReporteSalidasProductoTerminadoRequest
     ) -> ReporteSalidasConDespachosResponse:
-        resumen = self.ResumenSalidas(data)
+        resumen = self.ResumenSalidas(data, incluir_rechazadas=True)
 
         if not resumen.Movimientos:
             raise HTTPException(
@@ -407,6 +415,9 @@ class ReporteProductoTerminadoService:
 
         return self._AgruparDespachos([self._MovimientoSalida(fila) for fila in filas])[0]
 
+    def ListarPendientes(self) -> list[DespachoSalidaResponse]:
+        return [self.ReporteDespacho(id_despacho) for id_despacho in self.repository.IdsDespachoPendientes()]
+
     def _MovimientoSalida(self, fila: dict) -> MovimientoSalidaProductoTerminadoResponse:
         return MovimientoSalidaProductoTerminadoResponse(
             **fila,
@@ -427,6 +438,7 @@ class ReporteProductoTerminadoService:
         for items in grupos.values():
             items = sorted(items, key=lambda m: m.IdMovimientoProductoTerminado)
             primero = items[0]
+            rechazado = next((m for m in items if m.Rechazada), None)
             despachos.append(
                 DespachoSalidaResponse(
                     IdDespacho=primero.IdMovimientoProductoTerminado,
@@ -438,8 +450,29 @@ class ReporteProductoTerminadoService:
                     NombreRol=primero.NombreRol,
                     NumeroPresentaciones=len(items),
                     CantidadTotal=sum(m.Cantidad for m in items),
+                    Rechazada=rechazado is not None,
+                    FechaRechazo=rechazado.FechaRechazo if rechazado else None,
+                    MotivoRechazo=rechazado.MotivoRechazo if rechazado else None,
+                    RechazadoPor=rechazado.RechazadoPor if rechazado else None,
                     Items=items,
                 )
             )
+
+        revisiones = {
+            fila["IdMovimientoSalida"]: fila
+            for fila in self.repository.RevisionesSalida([d.IdDespacho for d in despachos])
+        }
+        for despacho in despachos:
+            fila = revisiones.get(despacho.IdDespacho)
+            if fila is not None:
+                despacho.IdEstadoSalida = fila["IdEstadoSalida"]
+                despacho.NombreEstadoSalida = fila["NombreEstadoSalida"]
+                despacho.RevisadoPor = fila["RevisadoPor"]
+                despacho.FechaRevision = fila["FechaRevision"]
+                despacho.ObservacionRevision = fila["ObservacionRevision"]
+            if despacho.Rechazada:
+                despacho.IdEstadoSalida = ESTADO_SALIDA_RECHAZADA
+            pendiente = despacho.IdEstadoSalida == ESTADO_SALIDA_PENDIENTE
+            despacho.Pendiente = pendiente
 
         return sorted(despachos, key=lambda d: (d.FechaMovimiento, d.IdDespacho), reverse=True)

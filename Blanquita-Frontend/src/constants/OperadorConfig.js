@@ -220,6 +220,20 @@ export const MotivosSalidaProductoTerminado = [
   "Venta directa en planta",
 ];
 
+export const MotivosRechazoSalidaProductoTerminado = [
+  "Presentación equivocada",
+  "Cantidad mal registrada",
+  "Salida registrada dos veces",
+  "Despacho cancelado",
+  "El producto no llegó a salir de planta",
+];
+
+export const MotivosAprobacionSalidaProductoTerminado = [
+  "Coincide con la nota de despacho",
+  "Cantidades verificadas con la carga",
+  "Presentaciones verificadas",
+];
+
 export const MotivosBloqueoProductoTerminado = [
   "Conteo físico de producto terminado",
   "Ajuste de inventario por diferencias",

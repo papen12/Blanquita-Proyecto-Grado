@@ -56,15 +56,50 @@ export const SalidaProductoTerminadoItemResponse = ({
 });
 
 export const SalidaProductoTerminadoResponse = ({
+  IdDespacho,
   FechaMovimiento,
   Observacion,
   CantidadTotal,
   Presentaciones,
 }) => ({
+  IdDespacho,
   FechaMovimiento,
   Observacion,
   CantidadTotal,
   Presentaciones: (Presentaciones ?? []).map((item) => SalidaProductoTerminadoItemResponse(item)),
+});
+
+export const RechazarSalidaProductoTerminadoRequest = (motivo) => ({
+  Motivo: motivo.trim(),
+});
+
+export const AprobarSalidaProductoTerminadoRequest = (observacion) => ({
+  Observacion: observacion?.trim() ? observacion.trim() : null,
+});
+
+export const ResultadoRevisionSalidaResponse = (data) => ({
+  IdDespacho: data.IdDespacho,
+  IdEstadoSalida: data.IdEstadoSalida,
+  NombreEstadoSalida: data.NombreEstadoSalida,
+  FechaRevision: data.FechaRevision,
+  ObservacionRevision: data.ObservacionRevision ?? null,
+  CantidadTotal: data.CantidadTotal,
+});
+
+export const RechazoSalidaItemResponse = (data) => ({
+  IdPresentacion: data.IdPresentacion,
+  CodigoPresentacion: data.CodigoPresentacion,
+  NombreProducto: data.NombreProducto,
+  CantidadDevuelta: data.CantidadDevuelta,
+  CantidadActual: data.CantidadActual,
+});
+
+export const RechazarSalidaProductoTerminadoResponse = (data) => ({
+  IdDespacho: data.IdDespacho,
+  FechaRechazo: data.FechaRechazo,
+  MotivoRechazo: data.MotivoRechazo,
+  CantidadTotal: data.CantidadTotal,
+  Presentaciones: (data.Presentaciones ?? []).map(RechazoSalidaItemResponse),
 });
 
 export const CorreccionProductoTerminadoRequest = ({

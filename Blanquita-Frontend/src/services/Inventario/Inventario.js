@@ -3,6 +3,10 @@ import {
   IngresoProductoTerminadoResponseList,
   SalidaProductoTerminadoRequest,
   SalidaProductoTerminadoResponse,
+  RechazarSalidaProductoTerminadoRequest,
+  RechazarSalidaProductoTerminadoResponse,
+  AprobarSalidaProductoTerminadoRequest,
+  ResultadoRevisionSalidaResponse,
   CorreccionProductoTerminadoRequest,
   CorreccionProductoTerminadoResponse,
   VerInventarioProductoTerminadoResponseList,
@@ -37,6 +41,24 @@ export async function insertarSalidaProductoTerminado(presentaciones, observacio
   });
 
   return SalidaProductoTerminadoResponse(data);
+}
+
+export async function aprobarSalidaProductoTerminado(idDespacho, observacion) {
+  const data = await pedirJson(`/api/productofinal/salida/${idDespacho}/aprobar`, {
+    method: "POST",
+    body: AprobarSalidaProductoTerminadoRequest(observacion)
+  });
+
+  return ResultadoRevisionSalidaResponse(data);
+}
+
+export async function rechazarSalidaProductoTerminado(idDespacho, motivo) {
+  const data = await pedirJson(`/api/productofinal/salida/${idDespacho}/rechazar`, {
+    method: "POST",
+    body: RechazarSalidaProductoTerminadoRequest(motivo)
+  });
+
+  return RechazarSalidaProductoTerminadoResponse(data);
 }
 
 export async function ajustePositivoInventarioProductoTerminado(idPresentacion, cantidad, observacion) {

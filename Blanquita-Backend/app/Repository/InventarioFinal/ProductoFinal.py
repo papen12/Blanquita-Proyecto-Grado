@@ -3,14 +3,17 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.Constants.Estados import ESTADO_SALIDA_PENDIENTE, MOVIMIENTO_PT_SALIDA
 from app.Repository.Consultas import nivel_stock, nombre_operador, turno_actual, visible_en_inventario
 from app.Repository.DbCaller import DbCaller
 from app.Schemas.Producto import (
     BloqueoProductoTerminado,
+    EstadoSalida,
     InventarioProductoTerminado,
     MovimientoProductoTerminado,
     PresentacionProducto,
     Producto,
+    RevisionSalidaProductoTerminado,
     TipoMovimientoInventario,
 )
 from app.Schemas.Usuario import Usuario
@@ -67,6 +70,97 @@ class ProductoFinalRepository:
             inventario.IdPresentacion: (inventario, presentacion, producto)
             for inventario, presentacion, producto in filas
         }
+
+    def ObtenerSalidasDespachoBloqueadas(self, id_movimiento: int) -> list[MovimientoProductoTerminado]:
+        mpt = MovimientoProductoTerminado
+        referencia = (
+            select(mpt.FechaMovimiento, mpt.IdUsuario)
+            .where(
+                mpt.IdMovimientoProductoTerminado == id_movimiento,
+                mpt.IdTipoMovimientoInventario == MOVIMIENTO_PT_SALIDA,
+            )
+            .subquery()
+        )
+        try:
+            return list(
+                self.db.execute(
+                    select(mpt)
+                    .join(
+                        referencia,
+                        and_(
+                            mpt.FechaMovimiento == referencia.c.FechaMovimiento,
+                            mpt.IdUsuario == referencia.c.IdUsuario,
+                        ),
+                    )
+                    .where(mpt.IdTipoMovimientoInventario == MOVIMIENTO_PT_SALIDA)
+                    .order_by(mpt.IdMovimientoProductoTerminado)
+                    .with_for_update(of=mpt)
+                ).scalars().all()
+            )
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Error al obtener la salida de producto terminado",
+            )
+
+    def ObtenerRevisionBloqueada(self, id_movimiento_salida: int) -> RevisionSalidaProductoTerminado | None:
+        try:
+            return self.db.execute(
+                select(RevisionSalidaProductoTerminado)
+                .where(RevisionSalidaProductoTerminado.IdMovimientoSalida == id_movimiento_salida)
+                .with_for_update()
+            ).scalar_one_or_none()
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Error al obtener la revisión de la salida de producto terminado",
+            )
+
+    def NombreEstadoSalida(self, id_estado: int) -> str:
+        filas = self.caller.Consultar(
+            select(EstadoSalida.NombreEstadoSalida).where(EstadoSalida.IdEstadoSalida == id_estado)
+        )
+        return filas[0]["NombreEstadoSalida"] if filas else ""
+
+    def RegistrarSalida(
+        self,
+        registros: list[tuple[InventarioProductoTerminado, MovimientoProductoTerminado, int]],
+    ) -> list[MovimientoProductoTerminado]:
+        try:
+            for inventario, movimiento, cantidad_nueva in registros:
+                inventario.CantidadActual = cantidad_nueva
+                self.db.add(inventario)
+                self.db.add(movimiento)
+            self.db.flush()
+            self.db.add(
+                RevisionSalidaProductoTerminado(
+                    IdMovimientoSalida=min(m.IdMovimientoProductoTerminado for _, m, _ in registros),
+                    IdEstadoSalida=ESTADO_SALIDA_PENDIENTE,
+                )
+            )
+            self.db.commit()
+            for _, movimiento, _ in registros:
+                self.db.refresh(movimiento)
+            return [movimiento for _, movimiento, _ in registros]
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="No se pudo registrar la salida de producto terminado",
+            )
+
+    def GuardarRevision(self, revision: RevisionSalidaProductoTerminado) -> None:
+        try:
+            self.db.commit()
+            self.db.refresh(revision)
+        except SQLAlchemyError:
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="No se pudo guardar la revisión de la salida de producto terminado",
+            )
 
     def NombreTipoMovimiento(self, id_tipo_movimiento: int) -> str:
         filas = self.caller.Consultar(
