@@ -61,6 +61,8 @@ export const LoteEmpaqueReporteResponse = (data) => ({
   FechaRecepcion: data.FechaRecepcion,
   NombreProveedor: data.NombreProveedor,
   CantidadToneladasPedida: data.CantidadToneladasPedida ?? null,
+  IdEstadoLote: data.IdEstadoLote ?? null,
+  MotivoRevision: data.MotivoRevision ?? null,
   FechaRegistro: data.FechaRegistro,
   Ci: data.Ci,
   PrimerNombre: data.PrimerNombre,

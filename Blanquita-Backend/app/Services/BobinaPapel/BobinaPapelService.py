@@ -13,7 +13,9 @@ from app.Constants.Cantidades import (
     PESO_BRUTO_MINIMO_BOBINA_PAPEL_KG,
 )
 from app.Constants.Estados import (
-    ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+    ESTADO_LOTE_PENDIENTE,
+    ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION,
+    ESTADO_MATERIA_PRIMA_RECHAZADO,
     MOVIMIENTO_MATERIA_PRIMA_CORRECCION,
 )
 from app.Models.BobinaPapel.BobinaPapel import (
@@ -145,12 +147,13 @@ class BobinaPapelService:
                 IdProveedor=data.IdProveedor,
                 IdUsuario=id_usuario,
                 FechaRecepcion=datetime.now(ZONA_BOLIVIA).date(),
+                IdEstadoLote=ESTADO_LOTE_PENDIENTE,
             ),
             [
                 BobinaPapel(
                     CodigoBobina=codigo,
                     IdTipoBobina=data.IdTipoBobina,
-                    IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+                    IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION,
                     **medida,
                 )
                 for codigo, medida in zip(codigos, medidas)
@@ -184,6 +187,13 @@ class BobinaPapelService:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"No existe la bobina con id {data.IdBobinaPapel}",
+            )
+
+        if bobina.IdEstadoMateriaPrima == ESTADO_MATERIA_PRIMA_RECHAZADO:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"La bobina {bobina.CodigoBobina} pertenece a un lote rechazado y no se puede editar",
             )
 
         nuevos = {

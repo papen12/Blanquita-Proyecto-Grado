@@ -188,7 +188,8 @@ def ResumenSalidasProductoTerminado(
             FechaInicio=FechaInicio,
             FechaFin=FechaFin,
             IdsProducto=IdsProducto,
-        )
+        ),
+        incluir_rechazadas=True,
     )
 
 
@@ -258,6 +259,20 @@ def ExcelSalidasProductoTerminado(
             "Content-Disposition": f'attachment; filename="{nombre_archivo_salidas_producto_terminado(FechaInicio, FechaFin, "xlsx")}"'
         },
     )
+
+
+@ProductoFinalReporteRouter.get(
+    "/salidas/pendientes",
+    response_model=list[DespachoSalidaResponse],
+    status_code=200,
+    dependencies=[Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION, ROL_GERENTE_GENERAL]))],
+)
+def SalidasPendientes(
+    service: ReporteProductoTerminadoService = Depends(
+        reporte_producto_terminado_service
+    ),
+):
+    return service.ListarPendientes()
 
 
 @ProductoFinalReporteRouter.get(

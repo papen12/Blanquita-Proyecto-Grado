@@ -1,5 +1,13 @@
 import { PaginaReporte, SinContenedor } from "@/components/Reportes/PaginaReporte";
-import { TarjetaFiltros, BotonInforme, DERECHA, contar } from "@/components/Reportes/comunes";
+import {
+  TarjetaFiltros,
+  BotonInforme,
+  BadgeEstado,
+  ESTADOS_LOTE,
+  DERECHA,
+  contar,
+} from "@/components/Reportes/comunes";
+import { NOMBRES_ESTADO_LOTE } from "@/constants/Estados";
 import {
   TarjetaSeccion,
   EsqueletoCarga,
@@ -80,7 +88,10 @@ function DetalleLote({ lote, unidad, esBobina }) {
     <TarjetaSeccion
       titulo={`Lote #${lote.IdLoteEmpaque} · ${lote.NombreProveedor}`}
       extra={
-        <span className="text-[12.5px] font-semibold text-slate-500">
+        <span className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold text-slate-500">
+          {esBobina && lote.IdEstadoLote && (
+            <BadgeEstado estado={NOMBRES_ESTADO_LOTE[lote.IdEstadoLote]} estilos={ESTADOS_LOTE} />
+          )}
           {entero(lote.CantidadTotal)} {unidad}
           {esBobina ? ` · ${peso(lote.PesoTotalKg)} kg` : ""}
         </span>

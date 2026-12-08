@@ -44,7 +44,7 @@ def empaque_bobina_service(db: Session = Depends(get_db)) -> EmpaqueBobinaServic
 def CargarLoteEmpaque(
     data: IngresoEmpaqueRequest,
     tareas: BackgroundTasks,
-    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION, ROL_OPERADOR])),
+    usuario_actual: dict = Depends(require_role([ROL_LIDER_INVENTARIO_PRODUCCION])),
     service: EmpaqueBobinaService = Depends(empaque_bobina_service)
 ):
     resultado = service.InsertarEmpaques(data, usuario_actual["IdUsuario"])

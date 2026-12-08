@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import date, datetime, time
 
 from pydantic import BaseModel
 
@@ -34,6 +34,30 @@ class ProduccionBobinaServilletaNotificaciones(BaseModel):
     Pospuestas: list[PospuestaInicioBobinaServilleta]
 
 
+class LoteNotificacion(BaseModel):
+    Clase: str
+    NombreClase: str
+    IdLote: int
+    FechaRecepcion: date
+    NombreProveedor: str
+    RegistradoPor: str | None = None
+    IdEstadoLote: int
+    NombreEstadoLote: str
+    RevisadoPor: str | None = None
+    FechaRevision: datetime | None = None
+    MotivoRevision: str | None = None
+    Cantidad: int
+
+
+class SalidaNotificacion(BaseModel):
+    IdDespacho: int
+    FechaMovimiento: datetime
+    RegistradoPor: str
+    Observacion: str | None = None
+    NumeroPresentaciones: int
+    CantidadTotal: int
+
+
 class ModoConsultaNotificaciones(BaseModel):
     HoraInicio: time
     HoraFin: time
@@ -45,6 +69,8 @@ class NotificacionesResponse(BaseModel):
     BloqueoProductoTerminado: EstadoBloqueoProductoTerminadoResponse | None
     ConteoProductoTerminado: ResumenConteoProductoTerminadoResponse | None
     HorasAlertaConteo: int
+    LotesPendientes: list[LoteNotificacion] | None
+    SalidasPendientes: list[SalidaNotificacion] | None
     BobinaPapel: ProduccionBobinaPapelNotificaciones
     BobinaServilleta: ProduccionBobinaServilletaNotificaciones
     HorasAlertaPausa: int

@@ -12,8 +12,10 @@ from app.Constants.Cantidades import (
     PESO_MINIMO_EMPAQUE_BOBINA_KG,
 )
 from app.Constants.Estados import (
+    ESTADO_LOTE_PENDIENTE,
     ESTADO_MATERIA_PRIMA_AGOTADO,
     ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+    ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION,
     MOVIMIENTO_MATERIA_PRIMA_REINGRESO,
     MOVIMIENTO_MATERIA_PRIMA_TRASLADO,
 )
@@ -119,12 +121,13 @@ class EmpaqueBobinaService:
                 IdUsuario=id_usuario,
                 FechaRecepcion=datetime.now(ZONA_BOLIVIA).date(),
                 CantidadToneladasPedida=toneladas,
+                IdEstadoLote=ESTADO_LOTE_PENDIENTE,
             ),
             [
                 Empaque(
                     CodigoEmpaque=codigo,
                     IdTipoEmpaque=empaque.IdTipoEmpaque,
-                    IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+                    IdEstadoMateriaPrima=ESTADO_MATERIA_PRIMA_PENDIENTE_APROBACION,
                     PesoKg=peso,
                 )
                 for codigo, empaque, peso in zip(codigos, data.Empaques, pesos)

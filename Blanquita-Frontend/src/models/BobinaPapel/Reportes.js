@@ -63,7 +63,9 @@ export const LoteBobinaPapelCatalogoResponse = (data) => ({
   IdLoteBobina: data.IdLoteBobina,
   FechaRecepcion: data.FechaRecepcion,
   NombreProveedor: data.NombreProveedor,
-  CantidadBobinas: data.CantidadBobinas
+  CantidadBobinas: data.CantidadBobinas,
+  IdEstadoLote: data.IdEstadoLote ?? null,
+  MotivoRevision: data.MotivoRevision ?? null
 });
 
 export const VerLotesBobinaPapelResponse = (data) => ({

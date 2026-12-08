@@ -1,0 +1,29 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+const { usuario } = Astro.locals;
+const BARRA = {
+	'bobina-papel': { subRuta: 'bobina-papel', opcion: 1 },
+	'bobina-servilleta': { subRuta: 'bobina-servilleta', opcion: 1 },
+	rodela: { subRuta: 'rodela', opcion: 2 },
+	'empaque-bobina': { subRuta: 'empaque', opcion: 3 },
+};
+const clase = Astro.params.clase;
+const id = Number(Astro.params.id);
+if (!BARRA[clase] || !Number.isInteger(id) || id <= 0) return Astro.redirect('/gerente/inicio');
+const barra = BARRA[clase];
+import NavBar from '@/components/layout/NavBar';
+import SideBar from '@/components/layout/SideBar';
+import RevisarLote from '@/components/IngresoLote/RevisarLote';
+import BottomBar from '@/components/layout/Qr/BottomBar';
+---
+
+<Layout>
+	<div class="md:hidden">
+		<NavBar client:media="(max-width: 767.98px)" idRol={usuario.IdRol} esAdmin={usuario.IsAdmin} />
+	</div>
+	<div class="hidden md:block">
+		<SideBar client:media="(min-width: 768px)" idRol={usuario.IdRol} esAdmin={usuario.IsAdmin} />
+	</div>
+	<RevisarLote client:load clase={clase} idLote={id} soloLectura />
+	<BottomBar idRol={usuario.IdRol} subRuta={barra.subRuta} idOpcionSelect={barra.opcion} client:load/>
+</Layout>

@@ -9,6 +9,7 @@ from app.Constants.Cantidades import MINUTOS_DESHACER_TRASLADO_RODELA
 from app.Constants.Estados import (
     ESTADO_MATERIA_PRIMA_ABIERTA,
     ESTADO_MATERIA_PRIMA_EN_ALMACEN,
+    ESTADO_MATERIA_PRIMA_RECHAZADO,
     MOVIMIENTO_MATERIA_PRIMA_TRASLADO,
 )
 from app.Repository.Consultas import nivel_stock, visible_en_inventario
@@ -173,7 +174,9 @@ class InventarioRodelaRepository:
     def CodigoEnUso(self, codigo: str, id_rodela: int) -> bool:
         filas = self.caller.Consultar(
             select(Rodela.IdRodela).where(
-                func.upper(Rodela.CodigoRodela) == codigo, Rodela.IdRodela != id_rodela
+                func.upper(Rodela.CodigoRodela) == codigo,
+                Rodela.IdRodela != id_rodela,
+                Rodela.IdEstadoMateriaPrima != ESTADO_MATERIA_PRIMA_RECHAZADO,
             )
         )
         return bool(filas)

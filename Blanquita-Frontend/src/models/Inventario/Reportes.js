@@ -115,7 +115,11 @@ export const MovimientoSalidaResponse = (data) => ({
   Ci: data.Ci,
   PrimerNombre: data.PrimerNombre,
   ApellidoPaterno: data.ApellidoPaterno,
-  NombreRol: data.NombreRol
+  NombreRol: data.NombreRol,
+  Rechazada: Boolean(data.Rechazada),
+  FechaRechazo: data.FechaRechazo ?? null,
+  MotivoRechazo: data.MotivoRechazo ?? null,
+  RechazadoPor: data.RechazadoPor ?? null
 });
 
 export const DespachoSalidaResponse = (data) => ({
@@ -128,6 +132,16 @@ export const DespachoSalidaResponse = (data) => ({
   NombreRol: data.NombreRol,
   NumeroPresentaciones: data.NumeroPresentaciones,
   CantidadTotal: data.CantidadTotal,
+  Rechazada: Boolean(data.Rechazada),
+  FechaRechazo: data.FechaRechazo ?? null,
+  MotivoRechazo: data.MotivoRechazo ?? null,
+  RechazadoPor: data.RechazadoPor ?? null,
+  IdEstadoSalida: data.IdEstadoSalida,
+  NombreEstadoSalida: data.NombreEstadoSalida,
+  RevisadoPor: data.RevisadoPor ?? null,
+  FechaRevision: data.FechaRevision ?? null,
+  ObservacionRevision: data.ObservacionRevision ?? null,
+  Pendiente: Boolean(data.Pendiente),
   Items: (data.Items ?? []).map(MovimientoSalidaResponse)
 });
 
@@ -137,6 +151,8 @@ export const ResumenSalidasResponse = (data) => ({
   TodasLasLineas: data.TodasLasLineas,
   NombresLineas: data.NombresLineas ?? [],
   NumeroSalidas: data.NumeroSalidas,
+  NumeroRechazadas: data.NumeroRechazadas ?? 0,
+  NumeroPendientes: data.NumeroPendientes ?? 0,
   Lineas: (data.Lineas ?? []).map(SalidaLineaResponse),
   Presentaciones: (data.Presentaciones ?? []).map(SalidaPresentacionResponse),
   Movimientos: (data.Movimientos ?? []).map(MovimientoSalidaResponse),

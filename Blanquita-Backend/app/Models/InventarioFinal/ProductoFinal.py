@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -44,10 +45,44 @@ class SalidaProductoTerminadoItemResponse(BaseModel):
 
 
 class SalidaProductoTerminadoResponse(BaseModel):
+    IdDespacho: int
     FechaMovimiento: datetime
     Observacion: str
     CantidadTotal: int
     Presentaciones: list[SalidaProductoTerminadoItemResponse]
+
+
+class RechazarSalidaProductoTerminadoRequest(BaseModel):
+    Motivo: str
+
+
+class AprobarSalidaProductoTerminadoRequest(BaseModel):
+    Observacion: Optional[str] = None
+
+
+class ResultadoRevisionSalidaResponse(BaseModel):
+    IdDespacho: int
+    IdEstadoSalida: int
+    NombreEstadoSalida: str
+    FechaRevision: datetime
+    ObservacionRevision: Optional[str] = None
+    CantidadTotal: int
+
+
+class RechazoSalidaItemResponse(BaseModel):
+    IdPresentacion: int
+    CodigoPresentacion: str
+    NombreProducto: str
+    CantidadDevuelta: int
+    CantidadActual: int
+
+
+class RechazarSalidaProductoTerminadoResponse(BaseModel):
+    IdDespacho: int
+    FechaRechazo: datetime
+    MotivoRechazo: str
+    CantidadTotal: int
+    Presentaciones: list[RechazoSalidaItemResponse]
 
 
 

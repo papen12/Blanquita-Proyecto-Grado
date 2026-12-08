@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { startOfMonth, startOfWeek } from "date-fns";
-import { FileText, FileSpreadsheet, Loader2 } from "lucide-react";
+import { ClipboardCheck, Eye, FileText, FileSpreadsheet, Loader2, SearchCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +12,7 @@ import {
   TarjetaFiltros,
   CampoFiltro,
   FiltroTipos,
+  BadgeEstado,
   DERECHA,
   contar,
 } from "@/components/Reportes/comunes";
@@ -27,9 +30,10 @@ import { useDiasDestacados } from "@/hooks/useDiasDestacados";
 import { PILDORA_FILTRO } from "@/constants/Acentos";
 import { aFechaISO, dateFormatter } from "@/utils/dates";
 import { formatearNumero } from "@/utils/numeros";
-import { rutaDeRol } from "@/utils/validators";
+import { EsEncargado, rutaDeRol } from "@/utils/validators";
 import {
   verResumenSalidas,
+  listarSalidasPendientes,
   descargarReporteSalidas,
   descargarExcelSalidas,
   descargarReporteDespacho,
@@ -54,9 +58,16 @@ const consultarResumen = (parametros) =>
     ? verResumenSalidas(parametros)
     : Promise.resolve(null);
 
-const entero = (valor) => formatearNumero(valor, { decimales: 0 });
+export const entero = (valor) => formatearNumero(valor, { decimales: 0 });
 
-const textoUsuario = (m) => `${m.PrimerNombre} ${m.ApellidoPaterno}`;
+export const ESTADOS_SALIDA = {
+  Pendiente: "border-amber-300 bg-amber-50 text-amber-700",
+  Aprobada: "border-emerald-300 bg-emerald-50 text-emerald-700",
+  Rechazada: "border-red-300 bg-red-50 text-red-600",
+};
+
+
+export const textoUsuario = (m) => `${m.PrimerNombre} ${m.ApellidoPaterno}`;
 
 const COLUMNAS_LINEAS = [
   { titulo: "Línea", clase: "font-bold text-slate-900", valor: (l) => l.NombreProducto },
@@ -73,14 +84,17 @@ const COLUMNAS_PRESENTACIONES = [
   { titulo: "Stock actual", ...DERECHA, valor: (p) => entero(p.CantidadActual) },
 ];
 
-const COLUMNAS_ITEMS = [
+const claseCantidad = (m) =>
+  m.Rechazada ? "font-bold text-slate-400 line-through" : "font-bold text-emerald-700";
+
+export const COLUMNAS_ITEMS = [
   { titulo: "Código", clase: "font-mono font-bold text-c3", valor: (m) => m.CodigoPresentacion },
   { titulo: "Producto", clase: "font-bold text-slate-900", valor: (m) => m.NombrePresentacion },
   { titulo: "Unidad", valor: (m) => m.Unidad },
   {
     titulo: "Cantidad",
     ...DERECHA,
-    valor: (m) => <span className="font-bold text-emerald-700">{entero(m.Cantidad)}</span>,
+    valor: (m) => <span className={claseCantidad(m)}>{entero(m.Cantidad)}</span>,
   },
 ];
 
@@ -104,15 +118,15 @@ function tarjetaPresentacion(p) {
   );
 }
 
-function tarjetaItem(m) {
+export function tarjetaItem(m) {
   return (
     <TarjetaFila nombre={`${m.CodigoPresentacion} · ${m.NombrePresentacion}`} detalle={m.Unidad}>
-      <strong className="text-emerald-700">{entero(m.Cantidad)}</strong>
+      <strong className={claseCantidad(m)}>{entero(m.Cantidad)}</strong>
     </TarjetaFila>
   );
 }
 
-function BotonArchivo({ texto, icono: Icono, disponible, descargar, exito }) {
+export function BotonArchivo({ texto, icono: Icono, disponible, descargar, exito }) {
   const { descargando, iniciar } = useDescarga(descargar, exito);
 
   return (
@@ -131,12 +145,66 @@ function BotonArchivo({ texto, icono: Icono, disponible, descargar, exito }) {
   );
 }
 
-function TarjetaDespacho({ despacho }) {
+export const rutaRevisionSalida = (idRol, idDespacho) =>
+  rutaDeRol(idRol, `reportes/producto/salida/${idDespacho}`);
+
+export function DetalleEstado({ despacho }) {
+  if (despacho.Rechazada) {
+    return (
+      <div className="border-b border-red-100 bg-red-50 px-5 py-3 text-[12.5px] text-red-700">
+        <strong>Rechazada</strong>
+        {despacho.FechaRechazo ? ` el ${dateFormatter(despacho.FechaRechazo)}` : ""}
+        {despacho.RechazadoPor ? ` por ${despacho.RechazadoPor}` : ""}
+        {despacho.MotivoRechazo ? `. Motivo: ${despacho.MotivoRechazo}` : ""}
+      </div>
+    );
+  }
+  if (despacho.Pendiente) {
+    return (
+      <div className="border-b border-amber-100 bg-amber-50 px-5 py-3 text-[12.5px] text-amber-800">
+        <strong>Pendiente de aprobación.</strong> Compara las cantidades con la nota de despacho o
+        la carga y apruébala, o recházala si estaba mal registrada.
+      </div>
+    );
+  }
+  if (!despacho.RevisadoPor) return null;
+  return (
+    <div className="border-b border-emerald-100 bg-emerald-50 px-5 py-3 text-[12.5px] text-emerald-800">
+      <strong>Aprobada</strong>
+      {despacho.FechaRevision ? ` el ${dateFormatter(despacho.FechaRevision)}` : ""} por{" "}
+      {despacho.RevisadoPor}
+      {despacho.ObservacionRevision ? `. Observación: ${despacho.ObservacionRevision}` : ""}
+    </div>
+  );
+}
+
+function TarjetaDespacho({ despacho, idRol }) {
+  const revisar = EsEncargado(idRol) && despacho.Pendiente;
+  const Icono = revisar ? SearchCheck : Eye;
+
   return (
     <TarjetaSeccion
-      titulo={`Salida N° ${despacho.IdDespacho}`}
+      titulo={
+        <span className="flex flex-wrap items-center gap-2">
+          Salida N° {despacho.IdDespacho}
+          <BadgeEstado estado={despacho.NombreEstadoSalida} estilos={ESTADOS_SALIDA} />
+        </span>
+      }
+      className={cn(despacho.Rechazada && "opacity-80")}
       extra={
         <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={rutaRevisionSalida(idRol, despacho.IdDespacho)}
+            className={cn(
+              "inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-bold transition-colors",
+              revisar
+                ? "bg-gradient-to-r from-c3 to-c4 text-white hover:opacity-90"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+            )}
+          >
+            <Icono size={15} strokeWidth={2.5} />
+            {revisar ? "Revisar" : "Ver salida"}
+          </a>
           <BotonArchivo
             texto="PDF"
             icono={FileText}
@@ -167,10 +235,13 @@ function TarjetaDespacho({ despacho }) {
         </span>
         <span>
           <strong className="text-slate-500">Total:</strong>{" "}
-          <strong className="text-emerald-700">{entero(despacho.CantidadTotal)}</strong> en{" "}
-          {contar(despacho.NumeroPresentaciones, "presentación", "presentaciones")}
+          <strong className={despacho.Rechazada ? "text-slate-400 line-through" : "text-emerald-700"}>
+            {entero(despacho.CantidadTotal)}
+          </strong>{" "}
+          en {contar(despacho.NumeroPresentaciones, "presentación", "presentaciones")}
         </span>
       </div>
+      <DetalleEstado despacho={despacho} />
       <TablaFilas
         columnas={COLUMNAS_ITEMS}
         filas={despacho.Items}
@@ -181,7 +252,65 @@ function TarjetaDespacho({ despacho }) {
   );
 }
 
-function ResultadosSalidas({ reporte }) {
+function useSalidasPendientes() {
+  const [despachos, setDespachos] = useState([]);
+  const [error, setError] = useState(null);
+
+  const recargar = async () => {
+    setError(null);
+    try {
+      setDespachos(await listarSalidasPendientes());
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  useEffect(() => {
+    recargar();
+  }, []);
+
+  return { despachos, error, recargar };
+}
+
+function SeccionPendientes({ pendientes, idRol }) {
+  const { despachos, error, recargar } = pendientes;
+
+  if (error) {
+    return (
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+        {error}
+        <Button
+          variant="outline"
+          onClick={recargar}
+          className="h-9 border-red-300 font-bold text-red-600 hover:bg-red-100"
+        >
+          Reintentar
+        </Button>
+      </div>
+    );
+  }
+
+  if (despachos.length === 0) return null;
+
+  return (
+    <section id="pendientes" className="mb-6 flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
+          <ClipboardCheck size={18} strokeWidth={2.5} className="text-amber-600" />
+          Salidas pendientes de aprobación
+        </h2>
+        <span className="text-[12.5px] font-semibold text-amber-700">
+          {contar(despachos.length, "salida pendiente", "salidas pendientes")}
+        </span>
+      </div>
+      {despachos.map((despacho) => (
+        <TarjetaDespacho key={despacho.IdDespacho} despacho={despacho} idRol={idRol} />
+      ))}
+    </section>
+  );
+}
+
+function ResultadosSalidas({ reporte, idRol }) {
   const { catalogo: resumen, cargando, error, recargar } = reporte;
 
   if (cargando || error) {
@@ -232,15 +361,18 @@ function ResultadosSalidas({ reporte }) {
         />
       </TarjetaSeccion>
 
-      <div className="flex items-center justify-between gap-3 px-1 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1 pt-2">
         <h2 className="text-base font-extrabold text-slate-900">Salidas registradas</h2>
         <span className="text-[12.5px] font-semibold text-slate-500">
-          {contar(resumen.Despachos.length, "salida", "salidas")}
+          {contar(resumen.NumeroSalidas, "salida", "salidas")}
+          {resumen.NumeroPendientes > 0 && ` · ${resumen.NumeroPendientes} pendientes de aprobación`}
+          {resumen.NumeroRechazadas > 0 &&
+            ` · ${contar(resumen.NumeroRechazadas, "rechazada", "rechazadas")}, no suman en los totales`}
         </span>
       </div>
 
       {resumen.Despachos.map((despacho) => (
-        <TarjetaDespacho key={despacho.IdDespacho} despacho={despacho} />
+        <TarjetaDespacho key={despacho.IdDespacho} despacho={despacho} idRol={idRol} />
       ))}
     </div>
   );
@@ -275,9 +407,12 @@ export default function SalidasReporteProducto({ usuario, origen = "reportes", c
       verResumenSalidas({ FechaInicio, FechaFin }).then((r) => r.Despachos),
     (despacho) => ({
       fecha: despacho.FechaMovimiento,
-      texto: `Salida N° ${despacho.IdDespacho} · ${entero(despacho.CantidadTotal)}`,
+      texto: `Salida N° ${despacho.IdDespacho} · ${entero(despacho.CantidadTotal)} · ${despacho.NombreEstadoSalida.toLowerCase()}`,
     }),
   );
+
+  const pendientes = useSalidasPendientes();
+  const idRol = usuario?.IdRol;
 
   const rangoCompleto = Boolean(Rango?.from && Rango?.to);
   const haySalidas = rangoCompleto && Boolean(resumen?.Movimientos.length);
@@ -303,6 +438,8 @@ export default function SalidasReporteProducto({ usuario, origen = "reportes", c
       subtitulo="Salidas de inventario"
       contador={contador}
     >
+      <SeccionPendientes pendientes={pendientes} idRol={idRol} />
+
       <TarjetaFiltros
         reporte={{ ...reporte, hayFiltros: atajoActivo !== "hoy" || lineas.length > 0 }}
         informe={
@@ -355,7 +492,7 @@ export default function SalidasReporteProducto({ usuario, origen = "reportes", c
         <FiltroTipos reporte={reporte} tipo={LINEA_PRODUCTO} />
       </TarjetaFiltros>
 
-      <ResultadosSalidas reporte={reporte} />
+      <ResultadosSalidas reporte={reporte} idRol={idRol} />
     </Contenedor>
   );
 }

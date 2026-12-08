@@ -9,7 +9,11 @@ from app.Models.InventarioFinal.Reporte import (
     DespachoSalidaResponse,
     ReporteSalidasConDespachosResponse,
 )
-from app.Reportes.ProductoTerminado import numero_salida_por_movimiento
+from app.Reportes.ProductoTerminado import (
+    estado_salida_por_movimiento,
+    numero_salida_por_movimiento,
+    texto_estado_salida,
+)
 from app.utils.dates import ZONA_BOLIVIA
 
 COLOR_PRIMARIO = "1F4E79"
@@ -88,7 +92,11 @@ def construir_excel_salidas_producto_terminado(
     resumen["B4"] = datetime.now(ZONA_BOLIVIA).replace(tzinfo=None)
     resumen["B4"].number_format = FORMATO_FECHA_HORA
     resumen["C4"] = generado_por or ""
-    for referencia in ("A2", "C2", "A3", "A4"):
+    resumen["C3"] = "Rechazadas"
+    resumen["D3"] = data.NumeroRechazadas
+    resumen["E3"] = "Pendientes"
+    resumen["F3"] = data.NumeroPendientes
+    for referencia in ("A2", "C2", "A3", "C3", "E3", "A4"):
         resumen[referencia].font = Font(bold=True)
 
     fila = _escribir_tabla(
@@ -120,6 +128,7 @@ def construir_excel_salidas_producto_terminado(
 
     detalle = libro.create_sheet("Detalle")
     numero_salida = numero_salida_por_movimiento(data)
+    estado_salida = estado_salida_por_movimiento(data)
     columnas_detalle = [
         ("N° salida", lambda m: numero_salida[m.IdMovimientoProductoTerminado], None),
         ("Fecha", lambda m: _hora_local(m.FechaMovimiento), FORMATO_FECHA_HORA),
@@ -132,11 +141,13 @@ def construir_excel_salidas_producto_terminado(
         ("Usuario", lambda m: f"{m.PrimerNombre} {m.ApellidoPaterno}", None),
         ("CI", lambda m: m.Ci, None),
         ("Rol", lambda m: m.NombreRol, None),
+        ("Estado", lambda m: estado_salida[m.IdMovimientoProductoTerminado], None),
+        ("Motivo de rechazo", lambda m: m.MotivoRechazo or "", None),
     ]
     ultima_fila = _escribir_tabla(detalle, 1, columnas_detalle, data.Movimientos)
     detalle.freeze_panes = "A2"
     detalle.auto_filter.ref = f"A1:{get_column_letter(len(columnas_detalle))}{ultima_fila}"
-    _ajustar_anchos(detalle, [11, 17, 14, 12, 18, 11, 11, 40, 22, 12, 30])
+    _ajustar_anchos(detalle, [11, 17, 14, 12, 18, 11, 11, 40, 22, 12, 30, 11, 40])
 
     buffer = io.BytesIO()
     libro.save(buffer)
@@ -151,12 +162,13 @@ def construir_excel_despacho_salida(
     hoja = libro.active
     hoja.title = f"Salida {data.IdDespacho}"
 
-    hoja["A1"] = f"Salida de producto terminado N° {data.IdDespacho}"
+    hoja["A1"] = f"Salida de producto terminado N° {data.IdDespacho}{' (RECHAZADA)' if data.Rechazada else ''}"
     hoja["A1"].font = FUENTE_TITULO
     datos = [
         ("Fecha", _hora_local(data.FechaMovimiento), FORMATO_FECHA_HORA),
         ("Registrado por", f"{data.PrimerNombre} {data.ApellidoPaterno} - CI {data.Ci} - {data.NombreRol}", None),
         ("Observación", data.Observacion or "", None),
+        ("Estado", texto_estado_salida(data), None),
         ("Generado", datetime.now(ZONA_BOLIVIA).replace(tzinfo=None), FORMATO_FECHA_HORA),
         ("Generado por", generado_por or "", None),
     ]

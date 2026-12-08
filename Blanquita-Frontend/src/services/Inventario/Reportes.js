@@ -4,7 +4,8 @@ import {
   ResumenInventarioRequest,
   ResumenInventarioResponse,
   ResumenSalidasRequest,
-  ResumenSalidasResponse
+  ResumenSalidasResponse,
+  DespachoSalidaResponse
 } from "../../models/Inventario/Reportes";
 import { pedirJson } from "@/utils/api";
 import { construirQueryParams, conQueryParams } from "@/utils/params";
@@ -56,6 +57,18 @@ export async function verResumenSalidas(filtros) {
   const data = await pedirJson(conQueryParams(`${BASE_URL}/salidas/resumen`, ResumenSalidasRequest(filtros)));
 
   return ResumenSalidasResponse(data);
+}
+
+export async function listarSalidasPendientes() {
+  const data = await pedirJson(`${BASE_URL}/salidas/pendientes`);
+
+  return data.map(DespachoSalidaResponse);
+}
+
+export async function verDetalleDespacho(idDespacho) {
+  const data = await pedirJson(`${BASE_URL}/salidas/despacho/${idDespacho}/detalle`);
+
+  return DespachoSalidaResponse(data);
 }
 
 export async function descargarReporteSalidas(filtros) {

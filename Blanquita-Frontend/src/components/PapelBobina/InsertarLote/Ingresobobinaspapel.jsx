@@ -50,6 +50,7 @@ import {
   DialogoConfirmarLote,
 } from "@/components/IngresoLote/comunes";
 import IngresoReporteBobinaPapel from "@/components/Reportes/PapelBobina/Ingreso";
+import RevisionLotes from "@/components/IngresoLote/RevisionLotes";
 
 const ETIQUETA_MOVIL = "text-[11px] font-bold uppercase tracking-wide text-slate-600";
 
@@ -212,9 +213,17 @@ export default function IngresoBobinasPapel({ usuario }) {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-6">
-        <PestanasIngreso lotes={<IngresoReporteBobinaPapel />}>
+        <PestanasIngreso
+          lotes={
+            <>
+              <RevisionLotes clase="bobina-papel" nombres={["bobina", "bobinas"]} />
+              <IngresoReporteBobinaPapel />
+            </>
+          }
+        >
           {envio.resultado && (
             <ResultadoLote
+              pendiente
               descripcion={
                 <>
                   {envio.resultado.CantidadBobinas} bobinas · Recepción{" "}
@@ -434,6 +443,7 @@ export default function IngresoBobinasPapel({ usuario }) {
       </main>
 
       <DialogoConfirmarLote
+        pendiente
         abierto={envio.confirmando}
         enviando={envio.enviando}
         cantidad={filas.length}

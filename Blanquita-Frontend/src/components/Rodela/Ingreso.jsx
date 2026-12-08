@@ -36,6 +36,7 @@ import {
   DialogoConfirmarLote,
 } from "@/components/IngresoLote/comunes";
 import IngresoReporteRodela from "@/components/Reportes/Rodela/Ingreso";
+import RevisionLotes from "@/components/IngresoLote/RevisionLotes";
 
 const filaVacia = () => ({ CodigoRodela: "" });
 
@@ -104,9 +105,17 @@ export default function IngresoRodelas({ usuario }) {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-6">
-        <PestanasIngreso lotes={<IngresoReporteRodela />}>
+        <PestanasIngreso
+          lotes={
+            <>
+              <RevisionLotes clase="rodela" nombres={["rodela", "rodelas"]} />
+              <IngresoReporteRodela />
+            </>
+          }
+        >
           {envio.resultado && (
             <ResultadoLote
+              pendiente
               descripcion={
                 <>
                   {envio.resultado.CantidadRodelas} rodelas · Recepción{" "}
@@ -249,6 +258,7 @@ export default function IngresoRodelas({ usuario }) {
       </main>
 
       <DialogoConfirmarLote
+        pendiente
         abierto={envio.confirmando}
         enviando={envio.enviando}
         cantidad={filas.length}

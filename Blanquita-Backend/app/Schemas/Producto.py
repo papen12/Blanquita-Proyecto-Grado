@@ -52,6 +52,7 @@ class MovimientoProductoTerminado(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     Observacion: Mapped[str | None] = mapped_column(Text)
+    IdMovimientoRechazado: Mapped[int | None]
 
 
 class BloqueoProductoTerminado(Base):
@@ -105,3 +106,21 @@ class TipoMovimientoInventario(Base):
     IdTipoMovimientoInventario: Mapped[int] = mapped_column(primary_key=True)
     NombreTipoMovimientoInventario: Mapped[str] = mapped_column(Text)
     DescripcionTipoMovimientoInventario: Mapped[str | None] = mapped_column(Text)
+
+
+class EstadoSalida(Base):
+    __tablename__ = "EstadoSalida"
+
+    IdEstadoSalida: Mapped[int] = mapped_column(primary_key=True)
+    NombreEstadoSalida: Mapped[str] = mapped_column(Text)
+
+
+class RevisionSalidaProductoTerminado(Base):
+    __tablename__ = "RevisionSalidaProductoTerminado"
+
+    IdRevisionSalida: Mapped[int] = mapped_column(primary_key=True)
+    IdMovimientoSalida: Mapped[int]
+    IdEstadoSalida: Mapped[int] = mapped_column(server_default="1")
+    IdUsuarioRevision: Mapped[int | None]
+    FechaRevision: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ObservacionRevision: Mapped[str | None] = mapped_column(Text)

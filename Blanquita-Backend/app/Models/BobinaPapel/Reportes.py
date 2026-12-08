@@ -172,6 +172,8 @@ class LoteBobinaPapelCatalogoResponse(BaseModel):
     FechaRecepcion: date
     NombreProveedor: str
     CantidadBobinas: int
+    IdEstadoLote: int
+    MotivoRevision: Optional[str] = None
 
 
 class VerLotesBobinaPapelResponse(BaseModel):

@@ -382,12 +382,14 @@ class ReporteBobinaPapelRepository:
                 LoteBobina.IdLoteBobina,
                 LoteBobina.FechaRecepcion,
                 Proveedor.NombreProveedor,
+                LoteBobina.IdEstadoLote,
+                LoteBobina.MotivoRevision,
                 cantidad.label("CantidadBobinas"),
             )
             .join(Proveedor, Proveedor.IdProveedor == LoteBobina.IdProveedor)
             .outerjoin(BobinaPapel, and_(*condiciones_bobina))
             .group_by(LoteBobina.IdLoteBobina, LoteBobina.FechaRecepcion, Proveedor.NombreProveedor)
-            .order_by(LoteBobina.FechaRecepcion.desc())
+            .order_by(LoteBobina.FechaRecepcion.desc(), LoteBobina.IdLoteBobina.desc())
         )
 
         if params.get("p_FechaInicio") is not None:

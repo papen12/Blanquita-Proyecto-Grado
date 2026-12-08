@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.Repository.InventarioFinal.Conteo import ConteoProductoTerminadoRepository
@@ -10,6 +11,11 @@ from app.Constants.Cantidades import (
     LONGITUD_MINIMA_DESCRIPCION,
     LONGITUD_MAXIMA_DESCRIPCION,
 )
+from app.Constants.Estados import (
+    ESTADO_SALIDA_RECHAZADA,
+    ESTADO_SALIDA_PENDIENTE,
+    ESTADO_SALIDA_APROBADA,
+)
 from app.utils.dates import ZONA_BOLIVIA
 from app.utils.validators import EsCantidadValida, ValidarTexto, REGLA_CARACTERES_OBSERVACION
 from app.Models.InventarioFinal.ProductoFinal import(
@@ -18,6 +24,11 @@ from app.Models.InventarioFinal.ProductoFinal import(
       SalidaProductoTerminadoRequest,
       SalidaProductoTerminadoResponse,
       SalidaProductoTerminadoItemResponse,
+      RechazarSalidaProductoTerminadoRequest,
+      RechazarSalidaProductoTerminadoResponse,
+      AprobarSalidaProductoTerminadoRequest,
+      ResultadoRevisionSalidaResponse,
+      RechazoSalidaItemResponse,
       CorreccionProductoTerminadoRequest,
       CorreccionProductoTerminadoResponse,
       VerInventarioProductoTerminadoRequest,
@@ -35,6 +46,7 @@ ID_TIPO_MOVIMIENTO_DESCUENTO = 3
 ID_TIPO_MOVIMIENTO_AUMENTO = 4
 ID_TIPO_MOVIMIENTO_AJUSTE_POSITIVO = 5
 ID_TIPO_MOVIMIENTO_AJUSTE_NEGATIVO = 6
+ID_TIPO_MOVIMIENTO_RECHAZO_SALIDA = 7
 
 MOVIMIENTOS_QUE_RESTAN = {ID_TIPO_MOVIMIENTO_DESCUENTO, ID_TIPO_MOVIMIENTO_AJUSTE_NEGATIVO}
 
@@ -289,9 +301,7 @@ class ProductoFinalService:
                 detail=f"Stock insuficiente: {'; '.join(insuficientes)}",
             )
 
-        movimientos = self.repository.RegistrarMovimientos(
-            registros, "No se pudo registrar la salida de producto terminado"
-        )
+        movimientos = self.repository.RegistrarSalida(registros)
 
         presentaciones = [
             SalidaProductoTerminadoItemResponse(
@@ -306,12 +316,143 @@ class ProductoFinalService:
         ]
 
         return SalidaProductoTerminadoResponse(
+            IdDespacho=min(m.IdMovimientoProductoTerminado for m in movimientos),
             FechaMovimiento=movimientos[0].FechaMovimiento,
             Observacion=observacion,
             CantidadTotal=sum(p.CantidadSalida for p in presentaciones),
             Presentaciones=presentaciones,
         )
 
+
+    def RechazarSalidaProductoTerminado(
+        self, id_despacho: int, data: RechazarSalidaProductoTerminadoRequest, id_usuario: int
+    ) -> RechazarSalidaProductoTerminadoResponse:
+        self._ValidarSinBloqueo(BLOQUEO_SALIDA)
+
+        motivo = (data.Motivo or "").strip()
+        if not ValidarTexto(LONGITUD_MINIMA_DESCRIPCION, LONGITUD_MAXIMA_DESCRIPCION, motivo):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"El motivo es obligatorio, debe tener entre {LONGITUD_MINIMA_DESCRIPCION} y {LONGITUD_MAXIMA_DESCRIPCION} caracteres, {REGLA_CARACTERES_OBSERVACION}",
+            )
+
+        salidas = self.repository.ObtenerSalidasDespachoBloqueadas(id_despacho)
+        if not salidas:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No existe una salida de producto terminado N° {id_despacho}",
+            )
+
+        numero = salidas[0].IdMovimientoProductoTerminado
+        revision = self._RevisionPendiente(numero)
+
+        inventarios = self.repository.ObtenerInventariosBloqueados(
+            sorted({s.IdPresentacion for s in salidas})
+        )
+        id_turno = self.repository.IdTurnoActual()
+        acumulado: dict[int, int] = {}
+        registros = []
+        for salida in salidas:
+            inventario = inventarios[salida.IdPresentacion][0]
+            cantidad = int(salida.CantidadIngresoInventario)
+            actual = acumulado.get(salida.IdPresentacion, int(inventario.CantidadActual))
+            acumulado[salida.IdPresentacion] = actual + cantidad
+            registros.append(
+                (
+                    inventario,
+                    MovimientoProductoTerminado(
+                        IdTipoMovimientoInventario=ID_TIPO_MOVIMIENTO_RECHAZO_SALIDA,
+                        IdPresentacion=salida.IdPresentacion,
+                        IdUsuario=id_usuario,
+                        IdTurno=id_turno,
+                        CantidadIngresoInventario=cantidad,
+                        Observacion=motivo,
+                        IdMovimientoRechazado=salida.IdMovimientoProductoTerminado,
+                    ),
+                    actual + cantidad,
+                )
+            )
+
+        revision.IdEstadoSalida = ESTADO_SALIDA_RECHAZADA
+        revision.IdUsuarioRevision = id_usuario
+        revision.FechaRevision = func.now()
+        revision.ObservacionRevision = motivo
+        movimientos = self.repository.RegistrarMovimientos(
+            registros, "No se pudo rechazar la salida de producto terminado"
+        )
+
+        presentaciones = [
+            RechazoSalidaItemResponse(
+                IdPresentacion=movimiento.IdPresentacion,
+                CodigoPresentacion=inventarios[movimiento.IdPresentacion][1].CodigoPresentacion,
+                NombreProducto=inventarios[movimiento.IdPresentacion][2].NombreProducto,
+                CantidadDevuelta=int(movimiento.CantidadIngresoInventario),
+                CantidadActual=cantidad_nueva,
+            )
+            for _, movimiento, cantidad_nueva in registros
+        ]
+
+        return RechazarSalidaProductoTerminadoResponse(
+            IdDespacho=numero,
+            FechaRechazo=movimientos[0].FechaMovimiento,
+            MotivoRechazo=motivo,
+            CantidadTotal=sum(p.CantidadDevuelta for p in presentaciones),
+            Presentaciones=presentaciones,
+        )
+
+    def _RevisionPendiente(self, numero: int):
+        revision = self.repository.ObtenerRevisionBloqueada(numero)
+        if revision is None or revision.IdEstadoSalida == ESTADO_SALIDA_APROBADA:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"La salida N° {numero} ya fue aprobada. Si hay una diferencia, corrígela con un ajuste positivo o negativo",
+            )
+        if revision.IdEstadoSalida == ESTADO_SALIDA_RECHAZADA:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"La salida N° {numero} ya fue rechazada",
+            )
+        return revision
+
+    def AprobarSalidaProductoTerminado(
+        self, id_despacho: int, data: AprobarSalidaProductoTerminadoRequest, id_usuario: int
+    ) -> ResultadoRevisionSalidaResponse:
+        observacion = (data.Observacion or "").strip() or None
+        if observacion is not None and not ValidarTexto(
+            LONGITUD_MINIMA_DESCRIPCION, LONGITUD_MAXIMA_DESCRIPCION, observacion
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"La observación debe tener entre {LONGITUD_MINIMA_DESCRIPCION} y {LONGITUD_MAXIMA_DESCRIPCION} caracteres, {REGLA_CARACTERES_OBSERVACION}",
+            )
+
+        salidas = self.repository.ObtenerSalidasDespachoBloqueadas(id_despacho)
+        if not salidas:
+            self.repository.Revertir()
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No existe una salida de producto terminado N° {id_despacho}",
+            )
+
+        numero = salidas[0].IdMovimientoProductoTerminado
+        revision = self._RevisionPendiente(numero)
+        revision.IdEstadoSalida = ESTADO_SALIDA_APROBADA
+        revision.IdUsuarioRevision = id_usuario
+        revision.FechaRevision = func.now()
+        revision.ObservacionRevision = observacion
+        self.repository.GuardarRevision(revision)
+
+        return ResultadoRevisionSalidaResponse(
+            IdDespacho=numero,
+            IdEstadoSalida=revision.IdEstadoSalida,
+            NombreEstadoSalida=self.repository.NombreEstadoSalida(revision.IdEstadoSalida),
+            FechaRevision=revision.FechaRevision,
+            ObservacionRevision=revision.ObservacionRevision,
+            CantidadTotal=sum(int(s.CantidadIngresoInventario) for s in salidas),
+        )
 
     def AjustePositivoInventarioProductoTerminado(
         self, data: CorreccionProductoTerminadoRequest, id_usuario: int

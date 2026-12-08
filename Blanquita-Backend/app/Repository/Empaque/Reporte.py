@@ -217,6 +217,8 @@ class ReporteEmpaqueRepository:
             LoteEmpaque.IdLoteEmpaque,
             LoteEmpaque.FechaRecepcion,
             LoteEmpaque.CantidadToneladasPedida,
+            LoteEmpaque.IdEstadoLote,
+            LoteEmpaque.MotivoRevision,
             Proveedor.NombreProveedor,
         )
 

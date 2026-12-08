@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.Constants.Estados import MOVIMIENTO_MATERIA_PRIMA_INGRESO
+from app.Constants.Estados import ESTADO_MATERIA_PRIMA_RECHAZADO, MOVIMIENTO_MATERIA_PRIMA_INGRESO
 from app.Repository.DbCaller import DbCaller
 from app.Schemas.BobinaPapel import BobinaPapel, LoteBobina, MovimientoBobina, TipoBobina
 from app.Schemas.Proveedor import Proveedor
@@ -44,7 +44,10 @@ class BobinaPapelRepository:
         return filas[0] if filas else None
 
     def CodigosRegistrados(self, codigos: list[str], excluir_id: int | None = None) -> list[str]:
-        consulta = select(BobinaPapel.CodigoBobina).where(func.upper(BobinaPapel.CodigoBobina).in_(codigos))
+        consulta = select(BobinaPapel.CodigoBobina).where(
+            func.upper(BobinaPapel.CodigoBobina).in_(codigos),
+            BobinaPapel.IdEstadoMateriaPrima != ESTADO_MATERIA_PRIMA_RECHAZADO,
+        )
         if excluir_id is not None:
             consulta = consulta.where(BobinaPapel.IdBobinaPapel != excluir_id)
         return [fila["CodigoBobina"] for fila in self.caller.Consultar(consulta)]

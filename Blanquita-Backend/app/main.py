@@ -58,6 +58,8 @@ from app.Routes.Notificacion.PushRouter import PushRouter
 
 from app.Routes.Inicio.GerenteRouter import InicioGerenteRouter
 
+from app.Routes.MateriaPrima.RevisionLoteRouter import RevisionLoteRouter
+
 from slowapi.errors import RateLimitExceeded
 from slowapi import _rate_limit_exceeded_handler
 from app.Auth.Limiter import limiter
@@ -171,3 +173,5 @@ app.include_router(PushRouter)
 
 #ROUTERS INICIO GERENTE
 app.include_router(InicioGerenteRouter)
+
+app.include_router(RevisionLoteRouter)

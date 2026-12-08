@@ -45,6 +45,7 @@ import {
   DialogoConfirmarLote,
 } from "@/components/IngresoLote/comunes";
 import LoteReporteServilleta from "@/components/Reportes/BobinaServilleta/Lote";
+import RevisionLotes from "@/components/IngresoLote/RevisionLotes";
 
 const COLORES_UNIDAD = ["border-c3 text-c3", "border-serv3 text-serv3"];
 
@@ -280,9 +281,17 @@ export default function IngresoBobinasServilleta({ usuario }) {
       />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 sm:px-6">
-        <PestanasIngreso lotes={<LoteReporteServilleta />}>
+        <PestanasIngreso
+          lotes={
+            <>
+              <RevisionLotes clase="bobina-servilleta" nombres={["bobina", "bobinas"]} />
+              <LoteReporteServilleta />
+            </>
+          }
+        >
           {envio.resultado && (
             <ResultadoLote
+              pendiente
               descripcion={
                 <>
                   {envio.resultado.CantidadBobinasServilleta} bobinas ·{" "}
@@ -392,6 +401,7 @@ export default function IngresoBobinasServilleta({ usuario }) {
       </main>
 
       <DialogoConfirmarLote
+        pendiente
         abierto={envio.confirmando}
         enviando={envio.enviando}
         cantidad={filas.length}

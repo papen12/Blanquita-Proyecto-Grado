@@ -220,6 +220,20 @@ export const MotivosSalidaProductoTerminado = [
   "Venta directa en planta",
 ];
 
+export const MotivosRechazoSalidaProductoTerminado = [
+  "Presentación equivocada",
+  "Cantidad mal registrada",
+  "Salida registrada dos veces",
+  "Despacho cancelado",
+  "El producto no llegó a salir de planta",
+];
+
+export const MotivosAprobacionSalidaProductoTerminado = [
+  "Coincide con la nota de despacho",
+  "Cantidades verificadas con la carga",
+  "Presentaciones verificadas",
+];
+
 export const MotivosBloqueoProductoTerminado = [
   "Conteo físico de producto terminado",
   "Ajuste de inventario por diferencias",
@@ -319,4 +333,22 @@ export const ObservacionReingreso=[
   "Reingreso almacén para producción",
   "Reingreso por selección de bobina errona a producción",
   "Bobina reparada"
+]
+
+export const MotivosRechazoLote=[
+  "Datos mal ingresados",
+  "Tipo de materia prima incorrecto",
+  "Proveedor incorrecto",
+  "Códigos mal registrados",
+  "Pesos o gramaje mal registrados",
+  "La cantidad no coincide con la nota de remisión",
+  "Lote registrado dos veces",
+  "Material dañado o defectuoso"
+]
+
+export const MotivosAprobacionLote=[
+  "Coincide con la nota de remisión",
+  "Códigos verificados",
+  "Pesos verificados",
+  "Material en buen estado"
 ]

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, Numeric, Text, func, text, true
+from sqlalchemy import Date, DateTime, Numeric, Text, false, func, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.Config.supabase import Base
@@ -65,6 +65,10 @@ class LoteBobinaServilleta(Base):
     IdProveedor: Mapped[int]
     IdUsuario: Mapped[int | None]
     FechaRecepcion: Mapped[date] = mapped_column(Date)
+    IdEstadoLote: Mapped[int] = mapped_column(server_default=text("1"))
+    IdUsuarioRevision: Mapped[int | None]
+    FechaRevision: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    MotivoRevision: Mapped[str | None] = mapped_column(Text)
 
 
 class BobinaServilleta(Base):
@@ -85,6 +89,7 @@ class UnidadBobinaServilleta(Base):
     CodigoBobina: Mapped[str] = mapped_column(Text)
     PesoBrutoKg: Mapped[Decimal | None] = mapped_column(Numeric)
     GramajeGr: Mapped[Decimal | None] = mapped_column(Numeric)
+    Rechazada: Mapped[bool] = mapped_column(server_default=false())
 
 
 class SubBobinaServilleta(Base):

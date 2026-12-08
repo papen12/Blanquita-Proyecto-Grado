@@ -3,7 +3,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.Constants.Estados import MOVIMIENTO_MATERIA_PRIMA_INGRESO
+from app.Constants.Estados import ESTADO_MATERIA_PRIMA_RECHAZADO, MOVIMIENTO_MATERIA_PRIMA_INGRESO
 from app.Repository.DbCaller import DbCaller
 from app.Schemas.Proveedor import Proveedor
 from app.Schemas.Rodela import LoteRodela, MovimientoRodela, Rodela, TipoRodela
@@ -45,7 +45,10 @@ class RodelaRepository:
 
     def CodigosRegistrados(self, codigos: list[str]) -> list[str]:
         filas = self.caller.Consultar(
-            select(Rodela.CodigoRodela).where(func.upper(Rodela.CodigoRodela).in_(codigos))
+            select(Rodela.CodigoRodela).where(
+                func.upper(Rodela.CodigoRodela).in_(codigos),
+                Rodela.IdEstadoMateriaPrima != ESTADO_MATERIA_PRIMA_RECHAZADO,
+            )
         )
         return [fila["CodigoRodela"] for fila in filas]
 
